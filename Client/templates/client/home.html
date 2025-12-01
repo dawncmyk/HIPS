@@ -1,0 +1,964 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medisure</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="../image/logo_icon.png">
+    <style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    overflow-x: hidden;
+}
+
+#particles-js {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.navbar {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+    padding: 1rem 0;
+}
+
+.navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.brand-container {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.brand-logos {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.navbar-brand img.logo-icon {
+    height: 40px;
+    width: auto;
+}
+
+.navbar-brand img.logo-text {
+    height: 35px;
+    width: auto;
+}
+
+.brand-slogan {
+    font-size: 0.75rem;
+    color: #666;
+    margin: 0;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+}
+
+.nav-link {
+    color: #333;
+    font-weight: 500;
+    margin: 0 1rem;
+    transition: color 0.3s ease;
+}
+
+.nav-link:hover {
+    color: #11998e;
+}
+
+.nav-buttons {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+.btn-login {
+    color: #333;
+    padding: 8px 25px;
+    border-radius: 50px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    display: inline-block;
+    border: 2px solid transparent;
+}
+
+.btn-login:hover {
+    color: #11998e;
+    border-color: #11998e;
+}
+
+.btn-register {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    color: white;
+    padding: 10px 25px;
+    border-radius: 50px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    display: inline-block;
+}
+
+.btn-register:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(17, 153, 142, 0.4);
+    color: white;
+}
+
+.hero-section {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    position: relative;
+    padding: 120px 0 80px;
+}
+
+.hero-content-center {
+    text-align: center;
+    color: white;
+    z-index: 2;
+}
+
+.trust-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: #0066cc !important;
+    padding: 14px 28px;
+    border-radius: 50px;
+    font-size: 1.5rem;
+    margin-bottom: 3rem;
+    animation: fadeInUp 1s ease;
+    box-shadow: 0 4px 15px rgba(0, 102, 204, 0.3);
+    backdrop-filter: none;
+}
+
+.trust-badge i {
+    color: #fff;
+    font-size: 1.2rem;
+}
+
+.hero-content-center h1 {
+    font-size: 4rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    animation: fadeInUp 1s ease 0.1s backwards;
+    line-height: 1.2;
+    color: #1a1a1a;
+}
+
+.hero-subtitle {
+    font-size: 3rem;
+    font-weight: 600;
+    margin-bottom: 2rem;
+    animation: fadeInUp 1s ease 0.2s backwards;
+    color: #10d9a8;
+    line-height: 1.3;
+}
+
+.hero-description {
+    font-size: 1.3rem;
+    margin-bottom: 3rem;
+    opacity: 0.95;
+    animation: fadeInUp 1s ease 0.3s backwards;
+    line-height: 1.8;
+    max-width: 800px;
+    margin-left: auto;
+    margin-right: auto;
+    color: #333;
+}
+
+.hero-buttons {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    animation: fadeInUp 1s ease 0.4s backwards;
+}
+
+.btn-get-started {
+    background: #1a1a1a;
+    color: white;
+    padding: 15px 45px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-get-started:hover {
+    background: #333;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+.btn-already-member {
+    color: #1a1a1a;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.btn-already-member:hover {
+    color: #0066cc;
+}
+
+.features-section {
+    padding: 120px 0 0;
+    background: white;
+    scroll-margin-top: 80px;
+    margin-bottom: 0;
+}
+
+.section-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 3rem;
+    color: #333;
+}
+
+.feature-card-new {
+    background: white;
+    border-radius: 20px;
+    padding: 40px 30px;
+    text-align: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.1);
+    height: 100%;
+    border: 1px solid #e8e8e8;
+}
+
+.feature-card-new:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 45px rgba(0,0,0,0.15);
+}
+
+.feature-icon-new {
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    font-size: 2rem;
+    color: white;
+    flex-shrink: 0;
+}
+
+.blue-gradient {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.green-gradient {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.purple-gradient {
+    background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+}
+
+.feature-card-new h3 {
+    font-size: 1.4rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: #333;
+}
+
+.feature-card-new p {
+    color: #666;
+    line-height: 1.7;
+    font-size: 1rem;
+}
+
+.feature-card {
+    background: white;
+    border-radius: 20px;
+    padding: 40px 30px;
+    text-align: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    height: 100%;
+    border: 1px solid #f0f0f0;
+}
+
+.feature-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 40px rgba(17, 153, 142, 0.3);
+}
+
+.feature-icon {
+    width: 90px;
+    height: 90px;
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    font-size: 2.5rem;
+    color: white;
+    box-shadow: 0 10px 30px rgba(17, 153, 142, 0.3);
+}
+
+.feature-card h3 {
+    font-size: 1.7rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: #333;
+}
+
+.feature-card p {
+    color: #666;
+    line-height: 1.8;
+    font-size: 1.05rem;
+}
+
+/* 3-STEP PROCESS SECTION */
+.process-section {
+    padding: 80px 0 120px;
+    background: white;
+    margin-bottom: 0;
+}
+
+.text-highlight {
+    color: #11998e;
+}
+
+.process-steps {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.process-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 25px;
+    margin-bottom: 40px;
+    animation: fadeInUp 0.6s ease;
+}
+
+.step-number {
+    min-width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+}
+
+.blue-bg {
+    background: #0066cc;
+}
+
+.green-bg {
+    background: #00d4aa;
+}
+
+.purple-bg {
+    background: #9333ea;
+}
+
+.step-content h3 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 10px;
+}
+
+.step-content p {
+    color: #666;
+    line-height: 1.7;
+    font-size: 1.05rem;
+    margin: 0;
+}
+
+.btn-registration {
+    background: #1a1a1a;
+    color: white;
+    padding: 15px 45px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-registration:hover {
+    background: #333;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+/* ABOUT SECTION */
+.about-section {
+    padding: 120px 0;
+    background: linear-gradient(135deg, rgba(17, 153, 142, 0.05) 0%, rgba(56, 239, 125, 0.05) 100%);
+    scroll-margin-top: 80px;
+}
+
+.about-content {
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.about-content h2 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 2rem;
+    color: #333;
+}
+
+.about-content p {
+    font-size: 1.15rem;
+    line-height: 1.8;
+    color: #666;
+    margin-bottom: 1.5rem;
+}
+
+/* DATA SECURITY SECTION */
+.security-section {
+    padding: 100px 0;
+    background: linear-gradient(135deg, rgba(17, 153, 142, 0.05) 0%, rgba(56, 239, 125, 0.05) 100%);
+}
+
+.security-content {
+    max-width: 900px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.security-icon {
+    width: 100px;
+    height: 100px;
+    background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 30px;
+}
+
+.security-icon i {
+    font-size: 3rem;
+    color: #1976d2;
+}
+
+.security-content h2 {
+    font-size: 2rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+.security-content p {
+    font-size: 1.05rem;
+    line-height: 1.8;
+    color: #666;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+/* FOOTER */
+footer {
+    background: #1a1a1a;
+    color: white;
+    padding: 40px 0 20px;
+    scroll-margin-top: 80px;
+    margin-top: 0;
+}
+
+footer a {
+    color: #ccc;
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+footer a:hover {
+    color: #38ef7d;
+}
+
+.footer-admin-link {
+    color: #ccc;
+    font-size: 0.95rem;
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.footer-admin-link:hover {
+    color: #38ef7d;
+}
+
+/* ANIMATIONS */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInRight {
+    from {
+        opacity: 0;
+        transform: translateX(50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* RESPONSIVE STYLES */
+@media (max-width: 768px) {
+    .hero-content-center h1 {
+        font-size: 2.8rem;
+    }
+    
+    .hero-subtitle {
+        font-size: 2.2rem;
+    }
+    
+    .hero-description {
+        font-size: 1.15rem;
+    }
+    
+    .trust-badge {
+        font-size: 0.95rem;
+        padding: 12px 22px;
+    }
+    
+    .hero-buttons {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .btn-get-started,
+    .btn-already-member {
+        width: 100%;
+        text-align: center;
+    }
+    
+    .btn-get-started {
+        padding: 16px 40px;
+        font-size: 1.1rem;
+    }
+    
+    .nav-buttons {
+        margin-top: 15px;
+        width: 100%;
+        flex-direction: column;
+    }
+    
+    .btn-login,
+    .btn-register {
+        width: 100%;
+        text-align: center;
+    }
+    
+    .section-title {
+        font-size: 2rem;
+    }
+    
+    .feature-card-new h3,
+    .feature-card h3 {
+        font-size: 1.3rem;
+    }
+    
+    .process-step {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+    
+    .step-content h3 {
+        font-size: 1.3rem;
+    }
+    
+    .step-content p {
+        font-size: 1rem;
+    }
+    
+    .security-icon {
+        width: 80px;
+        height: 80px;
+    }
+    
+    .security-icon i {
+        font-size: 2.5rem;
+    }
+    
+    .security-content h2 {
+        font-size: 1.7rem;
+    }
+    
+    .security-content p {
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 992px) {
+    .hero-content-center h1 {
+        font-size: 3.5rem;
+    }
+    
+    .hero-subtitle {
+        font-size: 2.8rem;
+    }
+    
+    .hero-description {
+        font-size: 1.25rem;
+    }
+}
+    </style>
+</head>
+<body>
+    <canvas id="particles-js"></canvas>
+    
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <div class="brand-container">
+                    <div class="brand-logos">
+                        <img class="logo-icon" src="{% static 'Client/images/logo_icon.png' %}" alt="Medisure Icon">
+                        <img class="logo-text" src="{% static 'Client/images/logo_text.png' %}" alt="Medisure">
+                    </div>
+                    <p class="brand-slogan">Insurance with AI Face Recognition</p>
+                </div>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav mx-auto">
+                    <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#features">Features</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+                </ul>
+                <div class="nav-buttons">
+                    <a href="{% url 'client_login' %}" class="btn-login">Login</a>
+                    <a href="{% url 'client_register' %}" class="btn-register">Register</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Hero Section -->
+    <section class="hero-section" id="home">
+        <div class="container">
+            <div class="row align-items-center justify-content-center">
+                <div class="col-lg-8 col-md-10">
+                    <div class="hero-content-center">
+                        <div class="trust-badge">
+                            <i class="fas fa-shield-alt"></i>
+                            <span>Trusted by thousands of families</span>
+                        </div>
+                        <h1>Secure Health Insurance</h1>
+                        <h2 class="hero-subtitle">Powered by AI Face Recognition</h2>
+                        <p class="hero-description">Experience the future of health insurance with MediSure. Our innovative platform combines biometric authentication, and comprehensive health profiling designed for Filipino families.</p>
+                        <div class="hero-buttons">
+                            <button class="btn-get-started">Get Started</button>
+                            <a href="#" class="btn-already-member">Already a Member?</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+        <div class="container">
+            <h2 class="section-title">Why Choose Medisure?</h2>
+            
+            <!-- New Features Row -->
+            <div class="row g-4 mb-5 justify-content-center">
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card-new">
+                        <div class="feature-icon-new blue-gradient">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <h3>Face Recognition Login</h3>
+                        <p>Log in and fast no passwords using AI-powered facial recognition technology. No more forgotten passwords!</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card-new">
+                        <div class="feature-icon-new green-gradient">
+                            <i class="fas fa-heartbeat"></i>
+                        </div>
+                        <h3>Complete Health Profiling</h3>
+                        <p>Personalized coverage based on your health history, pre-existing conditions, and lifestyle choices.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card-new">
+                        <div class="feature-icon-new purple-gradient">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <h3>Quick Approval</h3>
+                        <p>Submit your profile and get approved within 48-72 hours. Real-time coverage status now available anytime.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Original Features Row -->
+            <div class="row g-5 justify-content-center">
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-magic"></i>
+                        </div>
+                        <h3>Easy to Use</h3>
+                        <p>Intuitive platform designed for simplicity. Manage your insurance effortlessly with our user-friendly interface and seamless experience.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-file-invoice-dollar"></i>
+                        </div>
+                        <h3>Easy Claims</h3>
+                        <p>Hassle-free claim process with quick settlement and minimal documentation required. Get your claims approved in record time.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <h3>Family Plans</h3>
+                        <p>Flexible family floater plans that cover your entire family under a single policy with comprehensive benefits.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- 3-Step Process Section -->
+    <section class="process-section">
+        <div class="container">
+            <h2 class="section-title"><span class="text-highlight">Simple</span> 3-Step Process</h2>
+            <div class="process-steps">
+                <div class="process-step">
+                    <div class="step-number blue-bg">1</div>
+                    <div class="step-content">
+                        <h3>Create Your Account</h3>
+                        <p>Register with your basic information and verify your email. It only takes 2 minutes to get started.</p>
+                    </div>
+                </div>
+                <div class="process-step">
+                    <div class="step-number green-bg">2</div>
+                    <div class="step-content">
+                        <h3>Set Up Face Recognition</h3>
+                        <p>Enroll your face for secure biometric authentication with AI-powered liveliness detection. Your data is encrypted and never shared.</p>
+                    </div>
+                </div>
+                <div class="process-step">
+                    <div class="step-number purple-bg">3</div>
+                    <div class="step-content">
+                        <h3>Complete Your Health Profile</h3>
+                        <p>Fill out your health information, upload your ID, and submit for approval. We'll review and get back to you quickly.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="text-center mt-5">
+                <button class="btn-registration">Start Your Registration</button>
+            </div>
+        </div>
+    </section>
+    
+    <!-- About Section -->
+    <section class="about-section" id="about">
+        <div class="container">
+            <div class="about-content">
+                <h2>About Medisure</h2>
+                <p>At Medisure, we believe that everyone deserves access to quality healthcare without the burden of financial stress. For over two decades, we have been committed to providing comprehensive health insurance solutions that protect what matters most - your health and your family's wellbeing.</p>
+                <p>Our mission is simple: to make health insurance accessible, affordable, and transparent. We combine cutting-edge technology with personalized service to ensure that you receive the best possible coverage tailored to your unique needs.</p>
+                <p>With a dedicated team of healthcare professionals and insurance experts, we're here to guide you through every step of your healthcare journey. From choosing the right plan to processing claims, we're with you every step of the way.</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Data Security Section -->
+    <section class="security-section">
+        <div class="container">
+            <div class="security-content">
+                <div class="security-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h2>Your Data is Safe & Secure</h2>
+                <p>We comply Philippines Data Privacy Act Republic Act No. 10173). All personal and health information is encrypted and stored securely. Your recognition data is protected with industry-standard security measures.</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer id="contact">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-4 mb-4 mb-lg-0">
+                    <h4 class="mb-3">Medisure</h4>
+                    <p>Your trusted partner in health insurance, providing comprehensive coverage and exceptional service.</p>
+                </div>
+                <div class="col-lg-4 mb-4 mb-lg-0">
+                    <h5 class="mb-3">Quick Links</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><a href="#">About Us</a></li>
+                        <li class="mb-2"><a href="#">Our Plans</a></li>
+                        <li class="mb-2"><a href="#">Claims</a></li>
+                        <li class="mb-2"><a href="#">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4">
+                    <h5 class="mb-3">Connect With Us</h5>
+                    <div class="mb-3">
+                        <a href="#" class="me-3"><i class="fab fa-facebook fa-2x"></i></a>
+                        <a href="#" class="me-3"><i class="fab fa-twitter fa-2x"></i></a>
+                        <a href="#" class="me-3"><i class="fab fa-instagram fa-2x"></i></a>
+                        <a href="#"><i class="fab fa-linkedin fa-2x"></i></a>
+                    </div>
+                    <div class="mt-4">
+                        <a href="#" class="footer-admin-link">Login as Admin</a>
+                    </div>
+                </div>
+            </div>
+            <hr style="border-color: #444; margin: 30px 0 20px;">
+            <div class="text-center">
+                <p>&copy; 2024 Medisure. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    <script>
+// Particle animation
+const canvas = document.getElementById('particles-js');
+const ctx = canvas.getContext('2d');
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const particles = [];
+const particleCount = 80;
+
+class Particle {
+    constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 3 + 1;
+        this.speedX = Math.random() * 1 - 0.5;
+        this.speedY = Math.random() * 1 - 0.5;
+        this.opacity = Math.random() * 0.5 + 0.2;
+    }
+    
+    update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        
+        if (this.x > canvas.width || this.x < 0) this.speedX *= -1;
+        if (this.y > canvas.height || this.y < 0) this.speedY *= -1;
+    }
+    
+    draw() {
+        ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+function init() {
+    for (let i = 0; i < particleCount; i++) {
+        particles.push(new Particle());
+    }
+}
+
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    particles.forEach(particle => {
+        particle.update();
+        particle.draw();
+    });
+    
+    connectParticles();
+    requestAnimationFrame(animate);
+}
+
+function connectParticles() {
+    for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            if (distance < 120) {
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.2 - distance / 600})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(particles[i].x, particles[i].y);
+                ctx.lineTo(particles[j].x, particles[j].y);
+                ctx.stroke();
+            }
+        }
+    }
+}
+
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+
+init();
+animate();
+
+// Smooth scrolling
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    });
+});
+    </script>
+</body>
+</html>
