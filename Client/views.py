@@ -15,6 +15,9 @@ from django.contrib.auth.decorators import login_required
 import json
 import numpy as np
 
+from .decorators import profile_completion_required
+from datetime import datetime
+
 
 def home(request):
     return render(request, 'client/home.html')
@@ -23,6 +26,143 @@ def home(request):
 def client_login(request):
     return render(request, 'client/client_login.html')
 
+
+# @csrf_exempt
+# def password_login(request):
+#     """Handle password-based login"""
+#     if request.method == 'POST':
+#         try:
+#             data = json.loads(request.body)
+#             email = data.get('email')
+#             password = data.get('password')
+            
+#             if not email or not password:
+#                 return JsonResponse({
+#                     'success': False,
+#                     'message': 'Email and password are required'
+#                 })
+            
+#             # Authenticate user
+#             user = authenticate(request, username=email, password=password)
+            
+#             if user is not None:
+#                 if user.is_active:
+#                     login(request, user)
+#                     return JsonResponse({
+#                         'success': True,
+#                         'message': 'Login successful',
+#                         'redirect': '/login_redirect/'  # Change to your dashboard URL
+#                     })
+#                 else:
+#                     return JsonResponse({
+#                         'success': False,
+#                         'message': 'Your account is not activated. Please verify your email.'
+#                     })
+#             else:
+#                 return JsonResponse({
+#                     'success': False,
+#                     'message': 'Invalid email or password'
+#                 })
+                
+#         except json.JSONDecodeError:
+#             return JsonResponse({
+#                 'success': False,
+#                 'message': 'Invalid request data'
+#             })
+#         except Exception as e:
+#             return JsonResponse({
+#                 'success': False,
+#                 'message': f'An error occurred: {str(e)}'
+#             })
+    
+#     return JsonResponse({
+#         'success': False,
+#         'message': 'Invalid request method'
+#     })
+
+
+# @csrf_exempt
+# def face_login(request):
+#     """Handle face recognition-based login"""
+#     if request.method == 'POST':
+#         try:
+#             data = json.loads(request.body)
+            
+#             if 'embedding' not in data:
+#                 return JsonResponse({
+#                     'success': False,
+#                     'message': 'No face embedding provided'
+#                 })
+            
+#             input_embedding = np.array(data['embedding'])
+            
+#             # Validate embedding
+#             if len(input_embedding) != 128:
+#                 return JsonResponse({
+#                     'success': False,
+#                     'message': f'Invalid embedding size: {len(input_embedding)}'
+#                 })
+            
+#             # Find matching user by comparing embeddings
+#             best_match = None
+#             lowest_distance = float('inf')
+#             MATCH_THRESHOLD = 0.6  # Adjust this value based on testing
+            
+#             # Get all users with face embeddings
+#             profiles = UserProfile.objects.filter(face_embedding__isnull=False).exclude(face_embedding=[])
+            
+#             for profile in profiles:
+#                 if profile.face_embedding and len(profile.face_embedding) == 128:
+#                     stored_embedding = np.array(profile.face_embedding)
+                    
+#                     # Calculate Euclidean distance
+#                     distance = np.linalg.norm(input_embedding - stored_embedding)
+                    
+#                     print(f"Comparing with user {profile.user.username}: distance = {distance}")
+                    
+#                     if distance < lowest_distance:
+#                         lowest_distance = distance
+#                         best_match = profile.user
+            
+#             print(f"Best match distance: {lowest_distance}, threshold: {MATCH_THRESHOLD}")
+            
+#             if best_match and lowest_distance < MATCH_THRESHOLD:
+#                 if best_match.is_active:
+#                     login(request, best_match, backend='django.contrib.auth.backends.ModelBackend')
+#                     return JsonResponse({
+#                         'success': True,
+#                         'message': f'Welcome back, {best_match.email}!',
+#                         'redirect': '/login_redirect/'  # Change to your dashboard URL
+#                     })
+#                 else:
+#                     return JsonResponse({
+#                         'success': False,
+#                         'message': 'Your account is not activated.'
+#                     })
+#             else:
+#                 return JsonResponse({
+#                     'success': False,
+#                     'message': 'Face not recognized. Please try again or use password login.'
+#                 })
+                
+#         except json.JSONDecodeError:
+#             return JsonResponse({
+#                 'success': False,
+#                 'message': 'Invalid request data'
+#             })
+#         except Exception as e:
+#             print(f"Face login error: {str(e)}")
+#             import traceback
+#             traceback.print_exc()
+#             return JsonResponse({
+#                 'success': False,
+#                 'message': f'An error occurred: {str(e)}'
+#             })
+    
+#     return JsonResponse({
+#         'success': False,
+#         'message': 'Invalid request method'
+#     })
 
 @csrf_exempt
 def password_login(request):
@@ -45,10 +185,14 @@ def password_login(request):
             if user is not None:
                 if user.is_active:
                     login(request, user)
+                    
+                    # Check if user has personal information
+                    redirect_url = get_redirect_url_based_on_profile(user)
+                    
                     return JsonResponse({
                         'success': True,
                         'message': 'Login successful',
-                        'redirect': '/'  # Change to your dashboard URL
+                        'redirect': redirect_url
                     })
                 else:
                     return JsonResponse({
@@ -126,10 +270,14 @@ def face_login(request):
             if best_match and lowest_distance < MATCH_THRESHOLD:
                 if best_match.is_active:
                     login(request, best_match, backend='django.contrib.auth.backends.ModelBackend')
+                    
+                    # Check if user has personal information
+                    redirect_url = get_redirect_url_based_on_profile(best_match)
+                    
                     return JsonResponse({
                         'success': True,
                         'message': f'Welcome back, {best_match.email}!',
-                        'redirect': '/'  # Change to your dashboard URL
+                        'redirect': redirect_url
                     })
                 else:
                     return JsonResponse({
@@ -160,6 +308,60 @@ def face_login(request):
         'success': False,
         'message': 'Invalid request method'
     })
+
+
+def get_redirect_url_based_on_profile(user):
+    """
+    Helper function to determine where to redirect user after login
+    based on their profile completion status
+    """
+    try:
+        profile = user.userprofile
+        
+        # Check if user has essential personal information filled
+        # You can adjust these conditions based on your requirements
+        
+        # Option 1: Check if profile is marked as complete
+        if profile.is_profile_complete:
+            return '/dashboard/'
+        
+        # Option 2: Check specific required fields
+        has_essential_info = (
+            profile.date_of_birth is not None and
+            profile.gender and
+            profile.civil_status and
+            profile.street_address and
+            profile.barangay and
+            profile.city_municipality and
+            profile.province
+        )
+        
+        if has_essential_info:
+            return '/dashboard/'
+        else:
+            return '/personalinfo/'
+            
+    except UserProfile.DoesNotExist:
+        # If profile doesn't exist, redirect to personal info page
+        return '/personalinfo/'
+    except AttributeError:
+        # If any attribute error occurs
+        return '/personalinfo/'
+
+
+# Add a simple redirect view for testing
+def login_redirect(request):
+    """
+    Simple redirect view after login - calls the same logic
+    """
+    if request.user.is_authenticated:
+        redirect_url = get_redirect_url_based_on_profile(request.user)
+        return redirect(redirect_url)
+    return redirect('client_login')
+
+
+# Alternatively, you can also add this to your settings.py for Django's built-in login redirect:
+# LOGIN_REDIRECT_URL = '/login-redirect/'
 
 
 def client_register(request):
@@ -335,3 +537,169 @@ def setup_facerecog_view(request):
         pass
     
     return render(request, 'client/setup_facerecog.html')
+
+from django.shortcuts import render, redirect
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.http import JsonResponse
+import json
+from .decorators import profile_completion_required
+
+# Add these imports at the top if not already present
+from .models import UserProfile
+from datetime import datetime
+
+# ... [your existing imports and functions] ...
+
+@login_required
+def client_personalinfo(request):
+    """
+    View for users to complete their personal information
+    """
+    try:
+        profile = request.user.userprofile
+        
+        # If profile is already complete, redirect to dashboard
+        if profile.is_profile_complete:
+            return redirect('client_dashboard')
+            
+    except UserProfile.DoesNotExist:
+        # Create profile if it doesn't exist
+        profile = UserProfile.objects.create(user=request.user)
+    
+    return render(request, 'client/client_personalinfo.html', {
+        'profile': profile
+    })
+
+
+@login_required
+@csrf_exempt
+def save_personal_info(request):
+    """
+    API endpoint to save personal information from the form
+    """
+    if request.method == 'POST':
+        try:
+            profile = request.user.userprofile
+            data = json.loads(request.body)
+            
+            # Personal Information
+            if 'dob' in data:
+                try:
+                    # Parse date from dd/mm/yyyy format (as shown in HTML)
+                    dob_str = data['dob']
+                    if dob_str:
+                        profile.date_of_birth = datetime.strptime(dob_str, '%d/%m/%Y').date()
+                except ValueError:
+                    pass
+            
+            if 'gender' in data:
+                profile.gender = data['gender']
+            if 'civilStatus' in data:
+                profile.civil_status = data['civilStatus']
+            if 'nationality' in data:
+                profile.nationality = data['nationality']
+            
+            # Address Information
+            if 'street' in data:
+                profile.street_address = data['street']
+            if 'barangay' in data:
+                profile.barangay = data['barangay']
+            if 'city' in data:
+                profile.city_municipality = data['city']
+            if 'province' in data:
+                profile.province = data['province']
+            if 'zipCode' in data:
+                profile.zip_code = data['zipCode']
+            if 'occupation' in data:
+                profile.occupation = data['occupation']
+            
+            # Health Information
+            if 'conditions' in data:
+                profile.pre_existing_conditions = data['conditions']
+            if 'otherCondition' in data:
+                profile.other_condition = data['otherCondition']
+            if 'allergies' in data:
+                profile.allergies = data['allergies']
+            if 'medications' in data:
+                profile.current_medications = data['medications']
+            if 'familyHistory' in data:
+                profile.family_medical_history = data['familyHistory']
+            if 'smoking' in data:
+                profile.smoking_habits = data['smoking']
+            if 'alcohol' in data:
+                profile.alcohol_consumption = data['alcohol']
+            
+            # Beneficiary Information
+            if 'beneficiaryName' in data:
+                profile.beneficiary_name = data['beneficiaryName']
+            if 'relationship' in data:
+                profile.beneficiary_relationship = data['relationship']
+            if 'beneficiaryContact' in data:
+                profile.beneficiary_contact = data['beneficiaryContact']
+            
+            # Update completion percentage
+            profile.update_completion_percentage()
+            profile.save()
+            
+            return JsonResponse({
+                'success': True,
+                'message': 'Profile updated successfully',
+                'completion_percentage': profile.profile_completion_percentage,
+                'is_complete': profile.is_profile_complete
+            })
+            
+        except Exception as e:
+            return JsonResponse({
+                'success': False,
+                'message': f'Error saving profile: {str(e)}'
+            })
+    
+    return JsonResponse({
+        'success': False,
+        'message': 'Invalid request method'
+    })
+
+
+@login_required
+def client_dashboard(request):
+    """
+    Main dashboard view - only accessible if profile is complete
+    """
+    return render(request, 'client/client_dashboard.html')
+
+
+@profile_completion_required
+def protected_view(request):
+    """
+    Example of a view that requires profile completion
+    This is just a template - you can apply the decorator to any view
+    """
+    return render(request, 'client/some_protected_page.html')
+
+
+# Update your login redirect logic
+def custom_login_redirect(request):
+    """
+    Custom login redirect logic
+    """
+    if request.user.is_authenticated:
+        try:
+            profile = request.user.userprofile
+            
+            # Check if profile has essential information
+            has_essential_info = (
+                profile.date_of_birth and 
+                profile.gender and 
+                profile.civil_status
+            )
+            
+            if not has_essential_info:
+                return redirect('client_personalinfo')
+            else:
+                return redirect('client_dashboard')
+                
+        except UserProfile.DoesNotExist:
+            return redirect('client_personalinfo')
+    
+    return redirect('client_login')

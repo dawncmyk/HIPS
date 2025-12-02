@@ -320,7 +320,7 @@
                 const data = await response.json();
                 
                 if (data.success) {
-                    window.location.href = data.redirect || "{% url 'home' %}";
+                    window.location.href = data.redirect;
                 } else {
                     alert(data.message || 'Login failed');
                     submitBtn.disabled = false;
@@ -460,7 +460,7 @@
                     faceStatus.className = 'face-status success';
                     
                     setTimeout(() => {
-                        window.location.href = data.redirect || "{% url 'home' %}";
+                        window.location.href = data.redirect;
                     }, 1000);
                 } else {
                     faceStatus.textContent = data.message;

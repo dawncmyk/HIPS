@@ -121,3 +121,5 @@ DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 SESSION_COOKIE_AGE = 86400  # 24 hours
 SESSION_SAVE_EVERY_REQUEST = True
+
+LOGIN_REDIRECT_URL = '/login-redirect/'

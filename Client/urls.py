@@ -28,4 +28,11 @@ urlpatterns = [
     path('resend/<int:user_id>/', views.resend_code, name='resend_code'),
     path('setup-face/', views.setup_facerecog_view, name='setup_facerecog'),
     path('save-face/', views.save_face, name='save_face'),
+
+    path('personalinfo/', views.client_personalinfo, name='client_personalinfo'),
+    path('save-personal-info/', views.save_personal_info, name='save_personal_info'),
+    path('dashboard/', views.client_dashboard, name='client_dashboard'),
+    
+    # Optional: Add a login redirect helper
+    path('login-redirect/', views.login_redirect, name='login_redirect'),
 ]
