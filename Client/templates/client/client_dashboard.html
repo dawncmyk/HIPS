@@ -1,147 +1,19 @@
-<!-- templates/client/client_dashboard.html -->
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Medisure - Dashboard</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        body {
-            background-color: #f5f5f5;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-        }
-        .dashboard-header {
-            background: white;
-            padding: 20px;
-            border-bottom: 1px solid #e0e0e0;
-            margin-bottom: 30px;
-        }
-        .welcome-section {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 40px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-        }
-        .stats-card {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            margin-bottom: 20px;
-        }
-        .quick-actions {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        .action-btn {
-            display: flex;
-            align-items: center;
-            padding: 15px;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            text-decoration: none;
-            color: #333;
-            transition: all 0.3s;
-        }
-        .action-btn:hover {
-            background-color: #f8f9fa;
-            border-color: #007bff;
-        }
-    </style>
-</head>
-<body>
-    <div class="container-fluid">
-        <div class="dashboard-header">
-            <div class="d-flex justify-content-between align-items-center">
-                <h2 class="mb-0">Dashboard</h2>
-                <div>
-                    <span class="me-3">Welcome, {{ request.user.username }}</span>
-                    <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm">Logout</a>
-                </div>
-            </div>
-        </div>
-        
-        <div class="container">
-            <div class="welcome-section">
-                <h1>Welcome back!</h1>
-                <p>Your profile is complete and you're ready to explore insurance plans.</p>
-            </div>
-            
-            <div class="row">
-                <div class="col-md-8">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="stats-card">
-                                <h5><i class="fas fa-user-check text-primary me-2"></i>Profile Status</h5>
-                                <h3>{{ request.user.userprofile.profile_completion_percentage }}%</h3>
-                                <p>Complete</p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="stats-card">
-                                <h5><i class="fas fa-shield-alt text-success me-2"></i>Current Plan</h5>
-                                {% with current_plan=request.user.userprofile.get_current_insurance_plan %}
-                                    {% if current_plan %}
-                                        <h3>{{ current_plan.name }}</h3>
-                                        <p>Active</p>
-                                    {% else %}
-                                        <h3>No Plan</h3>
-                                        <p><a href="#" class="text-primary">Browse Plans</a></p>
-                                    {% endif %}
-                                {% endwith %}
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="stats-card mt-3">
-                        <h5>Recent Activity</h5>
-                        <p class="text-muted">No recent activity to show.</p>
-                    </div>
-                </div>
-                
-                <div class="col-md-4">
-                    <div class="quick-actions">
-                        <h5>Quick Actions</h5>
-                        <a href="{% url 'client_personalinfo' %}" class="action-btn">
-                            <i class="fas fa-user-edit me-3 text-primary"></i>
-                            <div>
-                                <h6 class="mb-1">Edit Profile</h6>
-                                <p class="mb-0 text-muted small">Update your personal information</p>
-                            </div>
-                        </a>
-                        <a href="#" class="action-btn">
-                            <i class="fas fa-file-alt me-3 text-success"></i>
-                            <div>
-                                <h6 class="mb-1">View Documents</h6>
-                                <p class="mb-0 text-muted small">Access your uploaded documents</p>
-                            </div>
-                        </a>
-                        <a href="#" class="action-btn">
-                            <i class="fas fa-heartbeat me-3 text-danger"></i>
-                            <div>
-                                <h6 class="mb-1">Health Profile</h6>
-                                <p class="mb-0 text-muted small">Update health information</p>
-                            </div>
-                        </a>
-                        <a href="#" class="action-btn">
-                            <i class="fas fa-credit-card me-3 text-warning"></i>
-                            <div>
-                                <h6 class="mb-1">Billing</h6>
-                                <p class="mb-0 text-muted small">View payment history</p>
-                            </div>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+{% extends "client/_base.html" %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Content will be dynamically loaded by JavaScript -->
+<div id="dashboardContent"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // This is a fallback in case JavaScript doesn't load the content
+    document.addEventListener('DOMContentLoaded', function() {
+        // Dashboard content will be loaded via JavaScript from the base template
+        console.log('Dashboard template loaded');
+    });
+</script>
+{% endblock %}

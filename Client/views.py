@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth import login, authenticate
 from django.conf import settings
 
-from .models import EmailVerification, UserProfile
+from .models import *
 from .forms import ClientRegisterForm
 
 from django.views.decorators.csrf import csrf_exempt
@@ -17,6 +17,9 @@ import numpy as np
 
 from .decorators import profile_completion_required
 from datetime import datetime
+
+from django.template.loader import render_to_string
+from django.utils import timezone
 
 
 def home(request):
@@ -572,84 +575,179 @@ def client_personalinfo(request):
     })
 
 
+# @login_required
+# @csrf_exempt
+# def save_personal_info(request):
+#     """
+#     API endpoint to save personal information from the form
+#     """
+#     if request.method == 'POST':
+#         try:
+#             profile = request.user.userprofile
+#             data = json.loads(request.body)
+            
+#             # Personal Information
+#             if 'dob' in data:
+#                 try:
+#                     # Parse date from dd/mm/yyyy format (as shown in HTML)
+#                     dob_str = data['dob']
+#                     if dob_str:
+#                         profile.date_of_birth = datetime.strptime(dob_str, '%d/%m/%Y').date()
+#                 except ValueError:
+#                     pass
+            
+#             if 'gender' in data:
+#                 profile.gender = data['gender']
+#             if 'civilStatus' in data:
+#                 profile.civil_status = data['civilStatus']
+#             if 'nationality' in data:
+#                 profile.nationality = data['nationality']
+            
+#             # Address Information
+#             if 'street' in data:
+#                 profile.street_address = data['street']
+#             if 'barangay' in data:
+#                 profile.barangay = data['barangay']
+#             if 'city' in data:
+#                 profile.city_municipality = data['city']
+#             if 'province' in data:
+#                 profile.province = data['province']
+#             if 'zipCode' in data:
+#                 profile.zip_code = data['zipCode']
+#             if 'occupation' in data:
+#                 profile.occupation = data['occupation']
+            
+#             # Health Information
+#             if 'conditions' in data:
+#                 profile.pre_existing_conditions = data['conditions']
+#             if 'otherCondition' in data:
+#                 profile.other_condition = data['otherCondition']
+#             if 'allergies' in data:
+#                 profile.allergies = data['allergies']
+#             if 'medications' in data:
+#                 profile.current_medications = data['medications']
+#             if 'familyHistory' in data:
+#                 profile.family_medical_history = data['familyHistory']
+#             if 'smoking' in data:
+#                 profile.smoking_habits = data['smoking']
+#             if 'alcohol' in data:
+#                 profile.alcohol_consumption = data['alcohol']
+            
+#             # Beneficiary Information
+#             if 'beneficiaryName' in data:
+#                 profile.beneficiary_name = data['beneficiaryName']
+#             if 'relationship' in data:
+#                 profile.beneficiary_relationship = data['relationship']
+#             if 'beneficiaryContact' in data:
+#                 profile.beneficiary_contact = data['beneficiaryContact']
+            
+#             # Update completion percentage
+#             profile.update_completion_percentage()
+#             profile.save()
+            
+#             return JsonResponse({
+#                 'success': True,
+#                 'message': 'Profile updated successfully',
+#                 'completion_percentage': profile.profile_completion_percentage,
+#                 'is_complete': profile.is_profile_complete
+#             })
+            
+#         except Exception as e:
+#             return JsonResponse({
+#                 'success': False,
+#                 'message': f'Error saving profile: {str(e)}'
+#             })
+    
+#     return JsonResponse({
+#         'success': False,
+#         'message': 'Invalid request method'
+#     })
+
+
+# In your views.py, update the save_personal_info function:
+
 @login_required
 @csrf_exempt
 def save_personal_info(request):
     """
-    API endpoint to save personal information from the form
+    API endpoint to save personal information from the form with file uploads
     """
     if request.method == 'POST':
         try:
             profile = request.user.userprofile
-            data = json.loads(request.body)
+            
+            print(f"Received POST data: {request.POST}")
+            print(f"Received FILES: {request.FILES}")
             
             # Personal Information
-            if 'dob' in data:
+            if 'dob' in request.POST:
                 try:
-                    # Parse date from dd/mm/yyyy format (as shown in HTML)
-                    dob_str = data['dob']
-                    if dob_str:
+                    dob_str = request.POST.get('dob')
+                    if dob_str and dob_str.strip():
                         profile.date_of_birth = datetime.strptime(dob_str, '%d/%m/%Y').date()
-                except ValueError:
+                except ValueError as e:
+                    print(f"Date parsing error: {e}")
                     pass
             
-            if 'gender' in data:
-                profile.gender = data['gender']
-            if 'civilStatus' in data:
-                profile.civil_status = data['civilStatus']
-            if 'nationality' in data:
-                profile.nationality = data['nationality']
+            profile.gender = request.POST.get('gender', '')
+            profile.civil_status = request.POST.get('civilStatus', '')
+            profile.nationality = request.POST.get('nationality', 'Filipino')
             
             # Address Information
-            if 'street' in data:
-                profile.street_address = data['street']
-            if 'barangay' in data:
-                profile.barangay = data['barangay']
-            if 'city' in data:
-                profile.city_municipality = data['city']
-            if 'province' in data:
-                profile.province = data['province']
-            if 'zipCode' in data:
-                profile.zip_code = data['zipCode']
-            if 'occupation' in data:
-                profile.occupation = data['occupation']
+            profile.street_address = request.POST.get('street', '')
+            profile.barangay = request.POST.get('barangay', '')
+            profile.city_municipality = request.POST.get('city', '')
+            profile.province = request.POST.get('province', '')
+            profile.zip_code = request.POST.get('zipCode', '')
+            profile.occupation = request.POST.get('occupation', '')
             
             # Health Information
-            if 'conditions' in data:
-                profile.pre_existing_conditions = data['conditions']
-            if 'otherCondition' in data:
-                profile.other_condition = data['otherCondition']
-            if 'allergies' in data:
-                profile.allergies = data['allergies']
-            if 'medications' in data:
-                profile.current_medications = data['medications']
-            if 'familyHistory' in data:
-                profile.family_medical_history = data['familyHistory']
-            if 'smoking' in data:
-                profile.smoking_habits = data['smoking']
-            if 'alcohol' in data:
-                profile.alcohol_consumption = data['alcohol']
+            conditions = request.POST.getlist('conditions')
+            profile.pre_existing_conditions = conditions
+            profile.other_condition = request.POST.get('otherCondition', '')
+            profile.allergies = request.POST.get('allergies', '')
+            profile.current_medications = request.POST.get('medications', '')
+            profile.family_medical_history = request.POST.get('familyHistory', '')
+            profile.smoking_habits = request.POST.get('smoking', '')
+            profile.alcohol_consumption = request.POST.get('alcohol', '')
             
             # Beneficiary Information
-            if 'beneficiaryName' in data:
-                profile.beneficiary_name = data['beneficiaryName']
-            if 'relationship' in data:
-                profile.beneficiary_relationship = data['relationship']
-            if 'beneficiaryContact' in data:
-                profile.beneficiary_contact = data['beneficiaryContact']
+            profile.beneficiary_name = request.POST.get('beneficiaryName', '')
+            profile.beneficiary_relationship = request.POST.get('relationship', '')
+            profile.beneficiary_contact = request.POST.get('beneficiaryContact', '')
+            
+            # Handle file uploads
+            if 'idFile' in request.FILES:
+                profile.government_id_file = request.FILES['idFile']
+                print(f"Saved government ID file: {request.FILES['idFile'].name}")
+            
+            if 'selfieFile' in request.FILES:
+                profile.selfie_with_id_file = request.FILES['selfieFile']
+                print(f"Saved selfie file: {request.FILES['selfieFile'].name}")
+            
+            profile.document_upload_date = datetime.now()
+            
+            # Mark as submitted for approval
+            profile.submitted_for_approval = True
+            profile.approval_status = 'pending'
             
             # Update completion percentage
             profile.update_completion_percentage()
             profile.save()
             
+            print(f"Profile saved successfully for user: {request.user.username}")
+            
             return JsonResponse({
                 'success': True,
-                'message': 'Profile updated successfully',
+                'message': 'Profile submitted for approval successfully',
                 'completion_percentage': profile.profile_completion_percentage,
                 'is_complete': profile.is_profile_complete
             })
             
         except Exception as e:
+            print(f"Error saving profile: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return JsonResponse({
                 'success': False,
                 'message': f'Error saving profile: {str(e)}'
@@ -659,7 +757,6 @@ def save_personal_info(request):
         'success': False,
         'message': 'Invalid request method'
     })
-
 
 @login_required
 def client_dashboard(request):
@@ -703,3 +800,4 @@ def custom_login_redirect(request):
             return redirect('client_personalinfo')
     
     return redirect('client_login')
+    
