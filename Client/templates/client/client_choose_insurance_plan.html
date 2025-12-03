@@ -1,0 +1,450 @@
+{% extends "client/_base.html" %}
+{% load static %}
+
+{% block title %}Choose Insurance Plan{% endblock %}
+{% block page-title %}Choose Insurance Plan{% endblock %}
+
+{% block content %}
+<style>
+:root {
+    --primary-green: #27ae60;
+    --primary-green-light: #2ecc71;
+    --primary-green-dark: #229954;
+    --light-green: #eafaf1;
+    --text-dark: #2c3e50;
+    --text-muted: #95a5a6;
+    --border-color: #e8e8e8;
+}
+
+.plan-header {
+    margin-bottom: 48px;
+}
+
+.plan-header h2 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 8px;
+}
+
+.plan-header p {
+    color: var(--text-muted);
+    font-size: 15px;
+}
+
+.plans-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+    margin-bottom: 40px;
+}
+
+.plan-card {
+    background: #ffffff;
+    border: 2px solid var(--border-color);
+    border-radius: 16px;
+    padding: 32px;
+    position: relative;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.plan-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    border-color: var(--primary-green-light);
+}
+
+.plan-card.selected {
+    border-color: var(--primary-green);
+    box-shadow: 0 8px 32px rgba(39, 174, 96, 0.15);
+    background: linear-gradient(to bottom, #ffffff 0%, #f8fff8 100%);
+}
+
+.plan-badge {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: var(--primary-green);
+    color: white;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.plan-card-header h5 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 8px;
+}
+
+.plan-card-header p {
+    font-size: 13.5px;
+    color: var(--text-muted);
+}
+
+.plan-price .price {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--text-dark);
+}
+
+.plan-price .period {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.plan-coverage {
+    background: linear-gradient(135deg, var(--light-green) 0%, #f0f9f4 100%);
+    padding: 20px;
+    border-radius: 12px;
+    margin: 20px 0;
+}
+
+.coverage-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.coverage-amount {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--primary-green);
+}
+
+.plan-benefits {
+    margin: 20px 0;
+}
+
+.benefit-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+    font-size: 14px;
+}
+
+.benefit-item i {
+    color: var(--primary-green);
+    font-size: 18px;
+}
+
+.plan-radio {
+    display: none;
+}
+
+.plan-radio-label {
+    width: 28px;
+    height: 28px;
+    border: 2.5px solid #d0d0d0;
+    border-radius: 50%;
+    display: inline-block;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.plan-radio:checked + .plan-radio-label {
+    border-color: var(--primary-green);
+    background: var(--primary-green);
+}
+
+.plan-radio:checked + .plan-radio-label::after {
+    content: '✓';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.btn-proceed {
+    background: var(--primary-green);
+    color: white;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-proceed:hover {
+    background: var(--primary-green-dark);
+    transform: translateY(-2px);
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.6);
+}
+
+.modal.show {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background-color: #fefefe;
+    padding: 30px;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text-dark);
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--primary-green);
+}
+</style>
+
+<div class="container mt-4">
+    <div class="plan-header">
+        <h2>Choose Your Insurance Plan</h2>
+        <p>Find the plan that best fits your health needs and budget</p>
+    </div>
+
+    <div class="plans-container">
+        {% for plan in plans %}
+        <div class="plan-card" data-plan-id="{{ plan.id }}" onclick="selectPlan('{{ plan.id }}')">
+            {% if plan.badge %}
+            <div class="plan-badge">{{ plan.badge }}</div>
+            {% endif %}
+            
+            <div class="plan-card-header">
+                <h5>{{ plan.name }}</h5>
+                <p>{{ plan.description }}</p>
+            </div>
+            
+            <div class="plan-price">
+                <span class="price">₱{{ plan.price|floatformat:0 }}</span>
+                <span class="period">/ {{ plan.period }}</span>
+            </div>
+            
+            <div class="plan-coverage">
+                <div class="coverage-label">Maximum Coverage</div>
+                <div class="coverage-amount">₱{{ plan.maximum_coverage|floatformat:0 }}</div>
+            </div>
+            
+            <div class="plan-benefits">
+                {% for benefit in plan.benefits %}
+                <div class="benefit-item">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span>{{ benefit }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div class="plan-select">
+                <input type="radio" name="plan" id="plan{{ plan.id }}" class="plan-radio" value="{{ plan.id }}">
+                <label for="plan{{ plan.id }}" class="plan-radio-label"></label>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <p class="text-center text-muted">No insurance plans available at the moment.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="text-end">
+        <button class="btn-proceed" onclick="proceedToPayment()">
+            <i class="bi bi-arrow-right me-2"></i>
+            Proceed to Payment
+        </button>
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div id="paymentModal" class="modal">
+    <div class="modal-content">
+        <h4 class="mb-4">Payment Information</h4>
+        <form id="paymentForm">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="cardNumber">Card Number</label>
+                <input type="text" class="form-control" id="cardNumber" placeholder="1234 5678 9012 3456" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="cardHolder">Cardholder Name</label>
+                <input type="text" class="form-control" id="cardHolder" placeholder="John Doe" required>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="expiry">Expiry Date</label>
+                        <input type="text" class="form-control" id="expiry" placeholder="MM/YY" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="cvv">CVV</label>
+                        <input type="text" class="form-control" id="cvv" placeholder="123" required>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="d-flex gap-2 mt-4">
+                <button type="button" class="btn btn-secondary flex-fill" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-success flex-fill">Pay Securely</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+let selectedPlanId = null;
+
+function selectPlan(planId) {
+    selectedPlanId = planId;
+    
+    // Remove selected class from all cards
+    document.querySelectorAll('.plan-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+    
+    // Add selected class to clicked card
+    document.querySelector(`[data-plan-id="${planId}"]`).classList.add('selected');
+    
+    // Check the radio button
+    document.getElementById(`plan${planId}`).checked = true;
+}
+
+function proceedToPayment() {
+    if (!selectedPlanId) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'No Plan Selected',
+            text: 'Please select an insurance plan before proceeding.',
+            confirmButtonColor: '#27ae60'
+        });
+        return;
+    }
+    
+    document.getElementById('paymentModal').classList.add('show');
+}
+
+function closeModal() {
+    document.getElementById('paymentModal').classList.remove('show');
+}
+
+document.getElementById('paymentForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const cardNumber = document.getElementById('cardNumber').value;
+    const cardHolder = document.getElementById('cardHolder').value;
+    const expiry = document.getElementById('expiry').value;
+    const cvv = document.getElementById('cvv').value;
+    
+    if (!cardNumber || !cardHolder || !expiry || !cvv) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Incomplete Information',
+            text: 'Please fill in all payment details.',
+            confirmButtonColor: '#27ae60'
+        });
+        return;
+    }
+    
+    // Show loading
+    Swal.fire({
+        title: 'Processing Payment...',
+        allowOutsideClick: false,
+        didOpen: () => {
+            Swal.showLoading();
+        }
+    });
+    
+    // Submit to backend
+    fetch('{% url "save_insurance_plan" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            plan_id: selectedPlanId,
+            card_number: cardNumber,
+            card_holder: cardHolder,
+            expiry: expiry,
+            cvv: cvv
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            Swal.fire({
+                icon: 'success',
+                title: 'Payment Successful!',
+                text: 'Your insurance plan has been activated.',
+                confirmButtonColor: '#27ae60'
+            }).then(() => {
+                window.location.href = '{% url "client_insurance_plan" %}';
+            });
+        } else {
+            Swal.fire({
+                icon: 'error',
+                title: 'Payment Failed',
+                text: data.message || 'An error occurred. Please try again.',
+                confirmButtonColor: '#27ae60'
+            });
+        }
+        closeModal();
+    })
+    .catch(error => {
+        Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: 'An error occurred. Please try again.',
+            confirmButtonColor: '#27ae60'
+        });
+        closeModal();
+    });
+});
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('paymentModal');
+    if (event.target == modal) {
+        closeModal();
+    }
+}
+</script>
+{% endblock %}

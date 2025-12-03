@@ -2,6 +2,7 @@ from django.contrib import admin
 from .models import (
     EmailVerification,
     UserProfile,
+    InsurancePlan
 )
 
 @admin.register(EmailVerification)
@@ -21,3 +22,8 @@ class UserProfileAdmin(admin.ModelAdmin):
     readonly_fields = ('created_at', 'updated_at', 'profile_completion_percentage')
 
 
+@admin.register(InsurancePlan)
+class InsurancePlanAdmin(admin.ModelAdmin):
+    list_display = ('name', 'badge', 'featured', 'price', 'period', 'maximum_coverage', 'extra_benefit_count')
+    search_fields = ('name', 'badge')
+    list_filter = ('featured', 'badge', 'period')

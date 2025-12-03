@@ -231,4 +231,78 @@ def save_user_profile(sender, instance, **kwargs):
     except UserProfile.DoesNotExist:
         UserProfile.objects.create(user=instance)
 
+from django.db import models
 
+class InsurancePlan(models.Model):
+    # Plan Identification
+    name = models.CharField(max_length=100)                  # e.g., "Basic Health Care"
+    description = models.TextField(blank=True)              # e.g., "Essential health coverage for individuals"
+    badge = models.CharField(max_length=50, blank=True)     # e.g., "Popular", "Best Value", "Family"
+    featured = models.BooleanField(default=False)           # True for "Premium Plan" in HTML
+
+    # Pricing
+    price = models.DecimalField(max_digits=10, decimal_places=2)  # e.g., 1200.00
+    period = models.CharField(max_length=20, default='monthly')   # e.g., "monthly"
+
+    # Coverage
+    maximum_coverage = models.DecimalField(max_digits=15, decimal_places=2)  # e.g., 250000.00
+
+    # Benefits (stored as JSON for flexibility)
+    benefits = models.JSONField(default=list, blank=True)  # e.g., ["Outpatient consultations", "Basic laboratory tests"]
+
+    # Optional: Extra benefit count label for "more benefits"
+    extra_benefit_count = models.IntegerField(default=0)  # e.g., 2 for "+2 more benefits"
+
+    def __str__(self):
+        return self.name
+
+class InsurancePlanUser(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='user_plans')
+    insurance_plan = models.ForeignKey(InsurancePlan, on_delete=models.CASCADE, related_name='plan_users')
+    date_added = models.DateTimeField(auto_now_add=True)  # automatically set when row is created
+
+    class Meta:
+        ordering = ['-date_added']  # newest first for easy retrieval of current plan
+
+    def __str__(self):
+        return f"{self.user.username} - {self.insurance_plan.name}"
+    
+class Claim(models.Model):
+    # Relationships
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='claims')
+    insurance_plan = models.ForeignKey(InsurancePlan, on_delete=models.CASCADE, related_name='claims')
+    approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='approved_claims')
+    
+    # Claim Details
+    service_type = models.CharField(max_length=50)
+    date_of_service = models.DateField()
+    facility_name = models.CharField(max_length=255)
+    doctor_name = models.CharField(max_length=255, null=True, blank=True)
+    reason = models.TextField()
+    diagnosis = models.TextField()
+    
+    # Supporting Document
+    loa_file = models.FileField(upload_to='claims/loa_files/', null=True, blank=True)
+    
+    # Claim Status
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    rejection_note = models.TextField(null=True, blank=True)  # Reason for rejection
+    
+    # Face recognition verification
+    is_verified = models.BooleanField(default=True)
+
+    # Timeline
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-submitted_at']
+
+    def __str__(self):
+        return f"Claim #{self.id} - {self.user.username} - {self.service_type}"

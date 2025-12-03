@@ -21,6 +21,7 @@ from datetime import datetime
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from django.db.models import Q
 
 def home(request):
     return render(request, 'client/home.html')
@@ -29,143 +30,6 @@ def home(request):
 def client_login(request):
     return render(request, 'client/client_login.html')
 
-
-# @csrf_exempt
-# def password_login(request):
-#     """Handle password-based login"""
-#     if request.method == 'POST':
-#         try:
-#             data = json.loads(request.body)
-#             email = data.get('email')
-#             password = data.get('password')
-            
-#             if not email or not password:
-#                 return JsonResponse({
-#                     'success': False,
-#                     'message': 'Email and password are required'
-#                 })
-            
-#             # Authenticate user
-#             user = authenticate(request, username=email, password=password)
-            
-#             if user is not None:
-#                 if user.is_active:
-#                     login(request, user)
-#                     return JsonResponse({
-#                         'success': True,
-#                         'message': 'Login successful',
-#                         'redirect': '/login_redirect/'  # Change to your dashboard URL
-#                     })
-#                 else:
-#                     return JsonResponse({
-#                         'success': False,
-#                         'message': 'Your account is not activated. Please verify your email.'
-#                     })
-#             else:
-#                 return JsonResponse({
-#                     'success': False,
-#                     'message': 'Invalid email or password'
-#                 })
-                
-#         except json.JSONDecodeError:
-#             return JsonResponse({
-#                 'success': False,
-#                 'message': 'Invalid request data'
-#             })
-#         except Exception as e:
-#             return JsonResponse({
-#                 'success': False,
-#                 'message': f'An error occurred: {str(e)}'
-#             })
-    
-#     return JsonResponse({
-#         'success': False,
-#         'message': 'Invalid request method'
-#     })
-
-
-# @csrf_exempt
-# def face_login(request):
-#     """Handle face recognition-based login"""
-#     if request.method == 'POST':
-#         try:
-#             data = json.loads(request.body)
-            
-#             if 'embedding' not in data:
-#                 return JsonResponse({
-#                     'success': False,
-#                     'message': 'No face embedding provided'
-#                 })
-            
-#             input_embedding = np.array(data['embedding'])
-            
-#             # Validate embedding
-#             if len(input_embedding) != 128:
-#                 return JsonResponse({
-#                     'success': False,
-#                     'message': f'Invalid embedding size: {len(input_embedding)}'
-#                 })
-            
-#             # Find matching user by comparing embeddings
-#             best_match = None
-#             lowest_distance = float('inf')
-#             MATCH_THRESHOLD = 0.6  # Adjust this value based on testing
-            
-#             # Get all users with face embeddings
-#             profiles = UserProfile.objects.filter(face_embedding__isnull=False).exclude(face_embedding=[])
-            
-#             for profile in profiles:
-#                 if profile.face_embedding and len(profile.face_embedding) == 128:
-#                     stored_embedding = np.array(profile.face_embedding)
-                    
-#                     # Calculate Euclidean distance
-#                     distance = np.linalg.norm(input_embedding - stored_embedding)
-                    
-#                     print(f"Comparing with user {profile.user.username}: distance = {distance}")
-                    
-#                     if distance < lowest_distance:
-#                         lowest_distance = distance
-#                         best_match = profile.user
-            
-#             print(f"Best match distance: {lowest_distance}, threshold: {MATCH_THRESHOLD}")
-            
-#             if best_match and lowest_distance < MATCH_THRESHOLD:
-#                 if best_match.is_active:
-#                     login(request, best_match, backend='django.contrib.auth.backends.ModelBackend')
-#                     return JsonResponse({
-#                         'success': True,
-#                         'message': f'Welcome back, {best_match.email}!',
-#                         'redirect': '/login_redirect/'  # Change to your dashboard URL
-#                     })
-#                 else:
-#                     return JsonResponse({
-#                         'success': False,
-#                         'message': 'Your account is not activated.'
-#                     })
-#             else:
-#                 return JsonResponse({
-#                     'success': False,
-#                     'message': 'Face not recognized. Please try again or use password login.'
-#                 })
-                
-#         except json.JSONDecodeError:
-#             return JsonResponse({
-#                 'success': False,
-#                 'message': 'Invalid request data'
-#             })
-#         except Exception as e:
-#             print(f"Face login error: {str(e)}")
-#             import traceback
-#             traceback.print_exc()
-#             return JsonResponse({
-#                 'success': False,
-#                 'message': f'An error occurred: {str(e)}'
-#             })
-    
-#     return JsonResponse({
-#         'success': False,
-#         'message': 'Invalid request method'
-#     })
 
 @csrf_exempt
 def password_login(request):
@@ -312,44 +176,6 @@ def face_login(request):
         'message': 'Invalid request method'
     })
 
-
-# def get_redirect_url_based_on_profile(user):
-#     """
-#     Helper function to determine where to redirect user after login
-#     based on their profile completion status
-#     """
-#     try:
-#         profile = user.userprofile
-        
-#         # Check if user has essential personal information filled
-#         # You can adjust these conditions based on your requirements
-        
-#         # Option 1: Check if profile is marked as complete
-#         if profile.is_profile_complete:
-#             return '/dashboard/'
-        
-#         # Option 2: Check specific required fields
-#         has_essential_info = (
-#             profile.date_of_birth is not None and
-#             profile.gender and
-#             profile.civil_status and
-#             profile.street_address and
-#             profile.barangay and
-#             profile.city_municipality and
-#             profile.province
-#         )
-        
-#         if has_essential_info:
-#             return '/dashboard/'
-#         else:
-#             return '/personalinfo/'
-            
-#     except UserProfile.DoesNotExist:
-#         # If profile doesn't exist, redirect to personal info page
-#         return '/personalinfo/'
-#     except AttributeError:
-#         # If any attribute error occurs
-#         return '/personalinfo/'
 
 from django.urls import reverse
 from .models import UserProfile
@@ -614,97 +440,6 @@ def client_personalinfo(request):
     })
 
 
-# @login_required
-# @csrf_exempt
-# def save_personal_info(request):
-#     """
-#     API endpoint to save personal information from the form
-#     """
-#     if request.method == 'POST':
-#         try:
-#             profile = request.user.userprofile
-#             data = json.loads(request.body)
-            
-#             # Personal Information
-#             if 'dob' in data:
-#                 try:
-#                     # Parse date from dd/mm/yyyy format (as shown in HTML)
-#                     dob_str = data['dob']
-#                     if dob_str:
-#                         profile.date_of_birth = datetime.strptime(dob_str, '%d/%m/%Y').date()
-#                 except ValueError:
-#                     pass
-            
-#             if 'gender' in data:
-#                 profile.gender = data['gender']
-#             if 'civilStatus' in data:
-#                 profile.civil_status = data['civilStatus']
-#             if 'nationality' in data:
-#                 profile.nationality = data['nationality']
-            
-#             # Address Information
-#             if 'street' in data:
-#                 profile.street_address = data['street']
-#             if 'barangay' in data:
-#                 profile.barangay = data['barangay']
-#             if 'city' in data:
-#                 profile.city_municipality = data['city']
-#             if 'province' in data:
-#                 profile.province = data['province']
-#             if 'zipCode' in data:
-#                 profile.zip_code = data['zipCode']
-#             if 'occupation' in data:
-#                 profile.occupation = data['occupation']
-            
-#             # Health Information
-#             if 'conditions' in data:
-#                 profile.pre_existing_conditions = data['conditions']
-#             if 'otherCondition' in data:
-#                 profile.other_condition = data['otherCondition']
-#             if 'allergies' in data:
-#                 profile.allergies = data['allergies']
-#             if 'medications' in data:
-#                 profile.current_medications = data['medications']
-#             if 'familyHistory' in data:
-#                 profile.family_medical_history = data['familyHistory']
-#             if 'smoking' in data:
-#                 profile.smoking_habits = data['smoking']
-#             if 'alcohol' in data:
-#                 profile.alcohol_consumption = data['alcohol']
-            
-#             # Beneficiary Information
-#             if 'beneficiaryName' in data:
-#                 profile.beneficiary_name = data['beneficiaryName']
-#             if 'relationship' in data:
-#                 profile.beneficiary_relationship = data['relationship']
-#             if 'beneficiaryContact' in data:
-#                 profile.beneficiary_contact = data['beneficiaryContact']
-            
-#             # Update completion percentage
-#             profile.update_completion_percentage()
-#             profile.save()
-            
-#             return JsonResponse({
-#                 'success': True,
-#                 'message': 'Profile updated successfully',
-#                 'completion_percentage': profile.profile_completion_percentage,
-#                 'is_complete': profile.is_profile_complete
-#             })
-            
-#         except Exception as e:
-#             return JsonResponse({
-#                 'success': False,
-#                 'message': f'Error saving profile: {str(e)}'
-#             })
-    
-#     return JsonResponse({
-#         'success': False,
-#         'message': 'Invalid request method'
-#     })
-
-
-# In your views.py, update the save_personal_info function:
-
 @login_required
 @csrf_exempt
 def save_personal_info(request):
@@ -860,15 +595,120 @@ def client_profile(request):
         "profile": profile
     })
 
+# @login_required
+# def client_insurance_plan(request):
+#     user = request.user
+#     profile = request.user.userprofile
+
+#     return render(request, "client/client_insurance_plan.html", {
+#         "active_page": "client_insurance_plan",
+#         "user": user,
+#         "profile": profile
+#     })
+
 @login_required
 def client_insurance_plan(request):
     user = request.user
     profile = request.user.userprofile
+    
+    # Get the current insurance plan (latest one)
+    current_plan = InsurancePlanUser.objects.filter(user=user).order_by('-date_added').first()
 
     return render(request, "client/client_insurance_plan.html", {
         "active_page": "client_insurance_plan",
         "user": user,
-        "profile": profile
+        "profile": profile,
+        "current_plan": current_plan
+    })
+
+# @login_required
+# def client_choose_insurance_plan(request):
+#     user = request.user
+#     profile = request.user.userprofile
+
+#     return render(request, "client/client_choose_insurance_plan.html", {
+#         "active_page": "client_insurance_plan",
+#         "user": user,
+#         "profile": profile
+#     })
+
+@login_required
+def client_choose_insurance_plan(request):
+    user = request.user
+    profile = request.user.userprofile
+    
+    # Check if user is approved
+    if profile.approval_status != 'approved':
+        messages.warning(request, 'Your account needs to be approved before you can select an insurance plan.')
+        return redirect('client_insurance_plan')
+    
+    # Get all available insurance plans
+    plans = InsurancePlan.objects.all()
+
+    return render(request, "client/client_choose_insurance_plan.html", {
+        "active_page": "client_insurance_plan",
+        "user": user,
+        "profile": profile,
+        "plans": plans
+    })
+
+@login_required
+@csrf_exempt
+def save_insurance_plan(request):
+    """
+    API endpoint to save the selected insurance plan
+    """
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            plan_id = data.get('plan_id')
+            
+            if not plan_id:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'No plan selected'
+                })
+            
+            # Get the insurance plan
+            try:
+                insurance_plan = InsurancePlan.objects.get(id=plan_id)
+            except InsurancePlan.DoesNotExist:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Invalid insurance plan'
+                })
+            
+            # Check if user is approved
+            profile = request.user.userprofile
+            if profile.approval_status != 'approved':
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Your account needs to be approved first'
+                })
+            
+            # Create new insurance plan record for user
+            InsurancePlanUser.objects.create(
+                user=request.user,
+                insurance_plan=insurance_plan
+            )
+            
+            return JsonResponse({
+                'success': True,
+                'message': 'Insurance plan activated successfully'
+            })
+            
+        except Exception as e:
+            print(f"Error saving insurance plan: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return JsonResponse({
+                'success': False,
+                'message': f'An error occurred: {str(e)}'
+            })
+    
+    return JsonResponse({
+        'success': False,
+        'message': 'Invalid request method'
     })
 
 @login_required
