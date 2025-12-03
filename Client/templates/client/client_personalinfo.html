@@ -968,7 +968,7 @@
                 const csrftoken = getCsrfToken();
                 
                 // Send data to server
-                const response = await fetch('/save-personal-info/', {
+                const response = await fetch('/client/save-personal-info/', {
                     method: 'POST',
                     headers: {
                         'X-CSRFToken': csrftoken,
@@ -992,7 +992,7 @@
                             confirmButtonColor: '#10b981'
                         }).then(() => {
                             // Redirect to dashboard
-                            window.location.href = '/dashboard/';
+                            window.location.href = '/client/dashboard/';
                         });
                     } else {
                         Swal.fire({

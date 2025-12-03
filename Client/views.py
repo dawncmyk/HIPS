@@ -714,6 +714,11 @@ def save_personal_info(request):
     if request.method == 'POST':
         try:
             profile = request.user.userprofile
+
+            print("User:", request.user)
+            print("Is authenticated:", request.user.is_authenticated)
+            print("Method:", request.method)
+
             
             print(f"Received POST data: {request.POST}")
             print(f"Received FILES: {request.FILES}")
