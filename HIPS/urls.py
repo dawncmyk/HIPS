@@ -7,6 +7,7 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('client/', include('Client.urls')),
+    path('adminside/', include('AdminSide.urls')),
 ]
 
 # Serve media files in development
