@@ -141,9 +141,14 @@ def face_login(request):
                     # Check if user has personal information
                     redirect_url = get_redirect_url_based_on_profile(best_match)
                     
+                    # return JsonResponse({
+                    #     'success': True,
+                    #     'message': f'Welcome back, {best_match.email}!',
+                    #     'redirect': redirect_url
+                    # })
                     return JsonResponse({
                         'success': True,
-                        'message': f'Welcome back, {best_match.email}!',
+                        'message': f'Welcome back, {best_match.get_full_name() or best_match.email}!',
                         'redirect': redirect_url
                     })
                 else:
@@ -621,16 +626,6 @@ def client_insurance_plan(request):
         "current_plan": current_plan
     })
 
-# @login_required
-# def client_choose_insurance_plan(request):
-#     user = request.user
-#     profile = request.user.userprofile
-
-#     return render(request, "client/client_choose_insurance_plan.html", {
-#         "active_page": "client_insurance_plan",
-#         "user": user,
-#         "profile": profile
-#     })
 
 @login_required
 def client_choose_insurance_plan(request):
@@ -643,7 +638,7 @@ def client_choose_insurance_plan(request):
         return redirect('client_insurance_plan')
     
     # Get all available insurance plans
-    plans = InsurancePlan.objects.all()
+    plans = InsurancePlan.objects.all
 
     return render(request, "client/client_choose_insurance_plan.html", {
         "active_page": "client_insurance_plan",
@@ -711,18 +706,58 @@ def save_insurance_plan(request):
         'message': 'Invalid request method'
     })
 
+# views.py
+from django.shortcuts import render, redirect
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from .models import UserProfile, InsurancePlanUser
+
 @login_required
 def client_claims(request):
     user = request.user
-    profile = request.user.userprofile
+    
+    # Get user profile, handle case where profile doesn't exist
+    try:
+        profile = user.userprofile
+    except UserProfile.DoesNotExist:
+        profile = UserProfile.objects.create(user=user)
+    
+    # Check if user is approved - if not, show warning but don't redirect
+    if profile.approval_status != 'approved':
+        messages.warning(request, 'Your account needs to be approved before you can file claims.')
+        # Don't redirect here - just pass the context and let template handle it
+        return render(request, "client/client_claims.html", {
+            "active_page": "client_claims",
+            "user": user,
+            "profile": profile,
+            "active_plan": None,  # No active plan if not approved
+            "is_approved": False,
+        })
+    
+    # Check if user has an active insurance plan
+    try:
+        active_plan = InsurancePlanUser.objects.filter(user=user).order_by('-date_added').first()
+    except InsurancePlanUser.DoesNotExist:
+        active_plan = None
+    
+    if not active_plan:
+        messages.info(request, 'You need to have an active insurance plan to file claims.')
+        return render(request, "client/client_claims.html", {
+            "active_page": "client_claims",
+            "user": user,
+            "profile": profile,
+            "active_plan": None,
+            "is_approved": True,  # Approved but no plan
+        })
 
     return render(request, "client/client_claims.html", {
         "active_page": "client_claims",
         "user": user,
-        "profile": profile
+        "profile": profile,
+        "active_plan": active_plan,
+        "is_approved": True,
     })
 
-# Add these to Client/views.py
 
 @login_required
 @csrf_exempt
