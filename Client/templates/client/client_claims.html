@@ -435,10 +435,19 @@
                 </div>
             `,
             showCancelButton: true,
-            showConfirmButton: false,
+            showConfirmButton: true,
+            confirmButtonText: '<i class="bi bi-check-circle me-2"></i>Submit Claim',
             cancelButtonText: 'Cancel',
+            confirmButtonColor: '#27ae60',
             width: '600px',
+            allowOutsideClick: false,
             didOpen: async () => {
+                // Disable submit button initially
+                const submitBtn = Swal.getConfirmButton();
+                submitBtn.disabled = true;
+                submitBtn.style.opacity = '0.5';
+                submitBtn.style.cursor = 'not-allowed';
+                
                 // Load models first
                 const faceStatusModal = document.getElementById('faceStatusModal');
                 faceStatusModal.textContent = 'Loading AI models...';
@@ -456,6 +465,12 @@
             },
             willClose: () => {
                 stopCamera();
+            },
+            preConfirm: async () => {
+                // This runs when Submit Claim button is clicked
+                stopCamera();
+                await submitClaim();
+                return false; // Prevent modal from closing automatically
             }
         });
     }
@@ -550,6 +565,7 @@
     // Verify face
     async function verifyFace(faceDescriptor) {
         const faceStatusModal = document.getElementById('faceStatusModal');
+        const submitBtn = Swal.getConfirmButton();
         
         try {
             const embeddingArray = Array.from(faceDescriptor);
@@ -566,28 +582,36 @@
             const data = await response.json();
             
             if (data.success) {
-                faceStatusModal.textContent = 'Verification successful!';
+                faceStatusModal.textContent = '✓ Identity Verified! You can now submit your claim.';
                 faceStatusModal.className = 'face-status success';
                 
-                stopCamera();
+                // Enable the submit button
+                submitBtn.disabled = false;
+                submitBtn.style.opacity = '1';
+                submitBtn.style.cursor = 'pointer';
                 
-                setTimeout(async () => {
-                    Swal.close();
-                    await submitClaim();
-                }, 1500);
+                // Add a success animation to the button
+                submitBtn.style.animation = 'pulse 0.5s';
+                
+                stopCamera();
             } else {
-                faceStatusModal.textContent = data.message || 'Verification failed';
+                faceStatusModal.textContent = data.message || 'Verification failed. Please try again.';
                 faceStatusModal.className = 'face-status error';
                 
-                setTimeout(() => {
-                    stopCamera();
-                    Swal.close();
-                }, 2000);
+                // Keep button disabled
+                submitBtn.disabled = true;
+                submitBtn.style.opacity = '0.5';
+                submitBtn.style.cursor = 'not-allowed';
             }
         } catch (error) {
             console.error('Verification error:', error);
             faceStatusModal.textContent = 'Verification failed. Please try again.';
             faceStatusModal.className = 'face-status error';
+            
+            // Keep button disabled
+            submitBtn.disabled = true;
+            submitBtn.style.opacity = '0.5';
+            submitBtn.style.cursor = 'not-allowed';
         }
     }
     
