@@ -4,11 +4,749 @@
 {% block title %}Claims{% endblock %}
 {% block page-title %}Claims{% endblock %}
 
-
 {% block content %}
+<style>
+    .claim-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 30px;
+    }
+    
+    .claim-tab {
+        padding: 12px 24px;
+        background: white;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+    
+    .claim-tab:hover {
+        background: var(--light-green);
+        border-color: var(--primary-green-light);
+    }
+    
+    .claim-tab.active {
+        background: var(--primary-green);
+        color: white;
+        border-color: var(--primary-green);
+    }
+    
+    .claim-section {
+        display: none;
+    }
+    
+    .claim-section.active {
+        display: block;
+    }
+    
+    .claim-card {
+        background: white;
+        border-radius: 12px;
+        padding: 30px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    
+    .form-group {
+        margin-bottom: 20px;
+    }
+    
+    .form-label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: var(--text-dark);
+    }
+    
+    .form-control, .form-select {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        outline: none;
+        border-color: var(--primary-green);
+        box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.1);
+    }
+    
+    textarea.form-control {
+        resize: vertical;
+        min-height: 100px;
+    }
+    
+    .file-upload-area {
+        border: 2px dashed var(--border-color);
+        border-radius: 8px;
+        padding: 30px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .file-upload-area:hover {
+        border-color: var(--primary-green);
+        background: var(--light-green);
+    }
+    
+    .file-upload-area i {
+        font-size: 48px;
+        color: var(--text-muted);
+        margin-bottom: 10px;
+    }
+    
+    .btn-primary {
+        background: var(--primary-green);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+        background: var(--primary-green-dark);
+        transform: translateY(-2px);
+    }
+    
+    .btn-secondary {
+        background: white;
+        color: var(--text-dark);
+        border: 1px solid var(--border-color);
+        padding: 12px 30px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-secondary:hover {
+        background: var(--light-green);
+        border-color: var(--primary-green);
+    }
+    
+    .claim-history-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    
+    .claim-history-table th {
+        background: var(--light-green);
+        padding: 12px;
+        text-align: left;
+        font-weight: 600;
+        color: var(--text-dark);
+    }
+    
+    .claim-history-table td {
+        padding: 12px;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .claim-history-table tr:hover {
+        background: var(--light-green);
+    }
+    
+    .status-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    
+    .status-badge.pending {
+        background: #fff4e6;
+        color: var(--warning-orange);
+    }
+    
+    .status-badge.approved {
+        background: var(--light-green);
+        color: var(--primary-green);
+    }
+    
+    .status-badge.rejected {
+        background: #fee;
+        color: var(--danger-red);
+    }
+    
+    .face-verification-modal {
+        text-align: center;
+        padding: 30px;
+    }
+    
+    .face-icon {
+        width: 150px;
+        height: 150px;
+        margin: 0 auto 20px;
+        background: var(--light-green);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .face-icon i {
+        font-size: 80px;
+        color: var(--primary-green);
+    }
+    
+    .face-icon.scanning i {
+        animation: pulse 1.5s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+    }
+    
+    video {
+        border-radius: 12px;
+        border: 2px solid var(--border-color);
+        max-width: 100%;
+        background: #000;
+    }
+    
+    #overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+    }
+    
+    .video-wrapper {
+        position: relative;
+        display: inline-block;
+        margin: 20px 0;
+    }
+    
+    .face-status {
+        margin-top: 15px;
+        font-weight: 500;
+        font-size: 16px;
+    }
+    
+    .face-status.detecting { color: var(--warning-orange); }
+    .face-status.success { color: var(--primary-green); }
+    .face-status.error { color: var(--danger-red); }
+    
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-muted);
+    }
+    
+    .empty-state i {
+        font-size: 64px;
+        margin-bottom: 20px;
+    }
+</style>
 
-<div>Welcome to Claims</div>
+<div class="welcome-section">
+    <h4>Claim Management</h4>
+    <p>File a new claim or view your LOA history.</p>
+</div>
+
+<!-- Claim Tabs -->
+<div class="claim-tabs">
+    <div class="claim-tab active" onclick="switchTab('file')">
+        <i class="bi bi-file-earmark-plus me-2"></i>File New Claim
+    </div>
+    <div class="claim-tab" onclick="switchTab('history')">
+        <i class="bi bi-clock-history me-2"></i>Claim History
+    </div>
+</div>
+
+<!-- File New Claim Section -->
+<div class="claim-section active" id="fileSection">
+    <div class="claim-card">
+        <h5 class="mb-4"><i class="bi bi-clipboard-check me-2"></i>Claim Information</h5>
+        <p class="text-muted mb-4">Please provide complete and accurate information about your medical service</p>
+        
+        <form id="claimForm">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Service Type*</label>
+                        <select class="form-select" id="serviceType" name="service_type" required>
+                            <option value="">Select service type</option>
+                            <option value="Consultation">Consultation</option>
+                            <option value="Laboratory Tests">Laboratory Tests</option>
+                            <option value="Hospitalization">Hospitalization</option>
+                            <option value="Emergency Care">Emergency Care</option>
+                            <option value="Surgery">Surgery</option>
+                            <option value="Medication">Medication</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Date of Service*</label>
+                        <input type="date" class="form-control" id="dateOfService" name="date_of_service" required>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Facility Name*</label>
+                        <input type="text" class="form-control" id="facilityName" name="facility_name" placeholder="e.g., Chong Hua Hospital" required>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Doctor Name</label>
+                        <input type="text" class="form-control" id="doctorName" name="doctor_name" placeholder="e.g., Dr. Chris Henrech">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Reason for Claim*</label>
+                <textarea class="form-control" id="reason" name="reason" placeholder="Briefly describe the reason for this claim" required></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Diagnosis*</label>
+                <textarea class="form-control" id="diagnosis" name="diagnosis" placeholder="Enter the diagnosis provided by the doctor" required></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Supporting Documents (Optional)</label>
+                <p class="text-muted small mb-2">Upload medical receipts, prescriptions, lab results or other relevant documents</p>
+                <div class="file-upload-area" onclick="document.getElementById('loaFile').click()">
+                    <i class="bi bi-cloud-upload"></i>
+                    <p class="mb-1">Click to upload or drag and drop</p>
+                    <p class="small text-muted">PDF, JPG, PNG up to 10MB each</p>
+                    <input type="file" id="loaFile" name="loa_file" accept=".pdf,.jpg,.jpeg,.png" style="display: none;" onchange="updateFileName(this)">
+                </div>
+                <div id="fileName" class="mt-2 text-muted small"></div>
+            </div>
+            
+            <div class="d-flex gap-3 mt-4">
+                <button type="button" class="btn-secondary" onclick="resetForm()">
+                    <i class="bi bi-x-circle me-2"></i>Cancel
+                </button>
+                <button type="submit" class="btn-primary">
+                    <i class="bi bi-shield-check me-2"></i>Proceed to Verification
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Claim History Section -->
+<div class="claim-section" id="historySection">
+    <div class="claim-card">
+        <h5 class="mb-4"><i class="bi bi-clock-history me-2"></i>LOA History</h5>
+        <p class="text-muted mb-4">View all your submitted insurance claims and their status</p>
+        
+        <div id="claimHistoryContainer">
+            <div class="text-center py-4">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2 text-muted">Loading claim history...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'js/face-api.min.js' %}"></script>
+<script>
+    let isModelsLoaded = false;
+    
+    // Load face-api models
+    async function loadFaceModels() {
+        if (isModelsLoaded) return true;
+        
+        try {
+            await faceapi.nets.tinyFaceDetector.loadFromUri("{% static 'models' %}");
+            await faceapi.nets.faceLandmark68Net.loadFromUri("{% static 'models' %}");
+            await faceapi.nets.faceRecognitionNet.loadFromUri("{% static 'models' %}");
+            isModelsLoaded = true;
+            return true;
+        } catch (error) {
+            console.error('Error loading face models:', error);
+            return false;
+        }
+    }
+    
+    // Switch between tabs
+    function switchTab(tab) {
+        document.querySelectorAll('.claim-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.claim-section').forEach(s => s.classList.remove('active'));
+        
+        if (tab === 'file') {
+            document.querySelectorAll('.claim-tab')[0].classList.add('active');
+            document.getElementById('fileSection').classList.add('active');
+        } else {
+            document.querySelectorAll('.claim-tab')[1].classList.add('active');
+            document.getElementById('historySection').classList.add('active');
+            loadClaimHistory();
+        }
+    }
+    
+    // Update file name display
+    function updateFileName(input) {
+        const fileName = document.getElementById('fileName');
+        if (input.files.length > 0) {
+            fileName.innerHTML = `<i class="bi bi-file-earmark-check text-success me-2"></i>${input.files[0].name}`;
+        }
+    }
+    
+    // Reset form
+    function resetForm() {
+        document.getElementById('claimForm').reset();
+        document.getElementById('fileName').innerHTML = '';
+    }
+    
+    // Handle claim form submission
+    document.getElementById('claimForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        // Show face verification modal
+        await showFaceVerification();
+    });
+    
+    // Show face verification modal
+    async function showFaceVerification() {
+        const result = await Swal.fire({
+            title: 'Face Recognition Verification',
+            html: `
+                <p class="text-muted mb-4">Please verify your identity to submit the claim</p>
+                <div class="face-verification-modal">
+                    <div class="face-icon" id="faceIcon">
+                        <i class="bi bi-camera"></i>
+                    </div>
+                    <p class="face-status" id="faceStatusModal">Click below to start verification</p>
+                    <div class="video-wrapper" style="display: none;" id="videoWrapper">
+                        <video id="video" width="400" height="300" autoplay muted></video>
+                        <canvas id="overlay" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            showConfirmButton: false,
+            cancelButtonText: 'Cancel',
+            width: '600px',
+            didOpen: async () => {
+                // Load models first
+                const faceStatusModal = document.getElementById('faceStatusModal');
+                faceStatusModal.textContent = 'Loading AI models...';
+                faceStatusModal.className = 'face-status detecting';
+                
+                const loaded = await loadFaceModels();
+                if (!loaded) {
+                    faceStatusModal.textContent = 'Failed to load verification system';
+                    faceStatusModal.className = 'face-status error';
+                    return;
+                }
+                
+                faceStatusModal.textContent = 'Starting camera...';
+                await startFaceVerification();
+            },
+            willClose: () => {
+                stopCamera();
+            }
+        });
+    }
+    
+    // Start face verification
+    async function startFaceVerification() {
+        const video = document.getElementById('video');
+        const overlay = document.getElementById('overlay');
+        const faceIcon = document.getElementById('faceIcon');
+        const faceStatusModal = document.getElementById('faceStatusModal');
+        const videoWrapper = document.getElementById('videoWrapper');
+        
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { width: 400, height: 300, facingMode: 'user' } 
+            });
+            video.srcObject = stream;
+            
+            video.onloadedmetadata = () => {
+                video.play();
+                videoWrapper.style.display = 'block';
+                faceIcon.style.display = 'none';
+                faceStatusModal.textContent = 'Position your face in the camera';
+                faceStatusModal.className = 'face-status detecting';
+                startDetection();
+            };
+        } catch(err) {
+            console.error('Camera error:', err);
+            faceStatusModal.textContent = 'Camera access denied';
+            faceStatusModal.className = 'face-status error';
+        }
+    }
+    
+    // Start face detection
+    function startDetection() {
+        const video = document.getElementById('video');
+        const overlay = document.getElementById('overlay');
+        const context = overlay.getContext('2d');
+        const faceStatusModal = document.getElementById('faceStatusModal');
+        
+        const displaySize = { width: video.width, height: video.height };
+        faceapi.matchDimensions(overlay, displaySize);
+        
+        const detectorOptions = new faceapi.TinyFaceDetectorOptions({ 
+            inputSize: 512, 
+            scoreThreshold: 0.3 
+        });
+        
+        let consecutiveDetections = 0;
+        const REQUIRED_DETECTIONS = 3;
+        
+        const detectionInterval = setInterval(async () => {
+            try {
+                const detections = await faceapi.detectAllFaces(video, detectorOptions)
+                    .withFaceLandmarks()
+                    .withFaceDescriptors();
+                
+                context.clearRect(0, 0, overlay.width, overlay.height);
+                
+                if (detections.length === 0) {
+                    faceStatusModal.textContent = 'No face detected. Please position your face.';
+                    faceStatusModal.className = 'face-status detecting';
+                    consecutiveDetections = 0;
+                    return;
+                }
+                
+                const detection = detections[0];
+                const resizedDetection = faceapi.resizeResults(detection, displaySize);
+                
+                faceapi.draw.drawDetections(overlay, [resizedDetection]);
+                faceapi.draw.drawFaceLandmarks(overlay, [resizedDetection]);
+                
+                consecutiveDetections++;
+                
+                if (consecutiveDetections >= REQUIRED_DETECTIONS) {
+                    faceStatusModal.textContent = 'Face detected! Verifying...';
+                    faceStatusModal.className = 'face-status detecting';
+                    
+                    clearInterval(detectionInterval);
+                    await verifyFace(detection.descriptor);
+                } else {
+                    faceStatusModal.textContent = `Face detected (${consecutiveDetections}/${REQUIRED_DETECTIONS})`;
+                    faceStatusModal.className = 'face-status detecting';
+                }
+                
+            } catch (error) {
+                console.error('Detection error:', error);
+            }
+        }, 100);
+    }
+    
+    // Verify face
+    async function verifyFace(faceDescriptor) {
+        const faceStatusModal = document.getElementById('faceStatusModal');
+        
+        try {
+            const embeddingArray = Array.from(faceDescriptor);
+            
+            const response = await fetch("{% url 'verify_face_for_claim' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ embedding: embeddingArray })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                faceStatusModal.textContent = 'Verification successful!';
+                faceStatusModal.className = 'face-status success';
+                
+                stopCamera();
+                
+                setTimeout(async () => {
+                    Swal.close();
+                    await submitClaim();
+                }, 1500);
+            } else {
+                faceStatusModal.textContent = data.message || 'Verification failed';
+                faceStatusModal.className = 'face-status error';
+                
+                setTimeout(() => {
+                    stopCamera();
+                    Swal.close();
+                }, 2000);
+            }
+        } catch (error) {
+            console.error('Verification error:', error);
+            faceStatusModal.textContent = 'Verification failed. Please try again.';
+            faceStatusModal.className = 'face-status error';
+        }
+    }
+    
+    // Stop camera
+    function stopCamera() {
+        const video = document.getElementById('video');
+        if (video && video.srcObject) {
+            video.srcObject.getTracks().forEach(track => track.stop());
+        }
+    }
+    
+    // Submit claim
+    async function submitClaim() {
+        const formData = new FormData(document.getElementById('claimForm'));
+        
+        Swal.fire({
+            title: 'Submitting Claim',
+            text: 'Please wait...',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+        
+        try {
+            const response = await fetch("{% url 'submit_claim' %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Claim Submitted Successfully!',
+                    html: `
+                        <p>Your insurance claim has been submitted and is now under review</p>
+                        <div class="mt-3 p-3" style="background: var(--light-green); border-radius: 8px;">
+                            <p class="mb-1"><strong>Claim Reference Number</strong></p>
+                            <h5 class="text-primary">${data.claim_reference}</h5>
+                            <p class="small text-muted mb-0">Please save this reference number for tracking your claim</p>
+                        </div>
+                        <div class="mt-3 text-start">
+                            <p class="mb-2"><strong>What happens next?</strong></p>
+                            <ul class="small text-muted" style="list-style-position: inside;">
+                                <li>Our team will review your claim within 3-5 business days</li>
+                                <li>You will receive email and SMS notifications about your claim status</li>
+                                <li>Track your claim in the LOA History section</li>
+                            </ul>
+                        </div>
+                    `,
+                    confirmButtonText: 'Okay',
+                    confirmButtonColor: '#27ae60'
+                }).then(() => {
+                    resetForm();
+                    switchTab('history');
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Submission Failed',
+                    text: data.message || 'Failed to submit claim. Please try again.',
+                    confirmButtonColor: '#27ae60'
+                });
+            }
+        } catch (error) {
+            console.error('Submit error:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'An error occurred while submitting your claim.',
+                confirmButtonColor: '#27ae60'
+            });
+        }
+    }
+    
+    // Load claim history
+    async function loadClaimHistory() {
+        const container = document.getElementById('claimHistoryContainer');
+        
+        try {
+            const response = await fetch("{% url 'get_claim_history' %}");
+            const data = await response.json();
+            
+            if (data.success && data.claims.length > 0) {
+                container.innerHTML = `
+                    <table class="claim-history-table">
+                        <thead>
+                            <tr>
+                                <th>Claim Number</th>
+                                <th>Service Type</th>
+                                <th>Date of Service</th>
+                                <th>Facility</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Submitted</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.claims.map(claim => `
+                                <tr>
+                                    <td><strong>${claim.reference}</strong></td>
+                                    <td>${claim.service_type}</td>
+                                    <td>${claim.date_of_service}</td>
+                                    <td>${claim.facility_name}</td>
+                                    <td>₱${claim.amount}</td>
+                                    <td><span class="status-badge ${claim.status}">${claim.status.charAt(0).toUpperCase() + claim.status.slice(1)}</span></td>
+                                    <td>${claim.submitted_at}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-inbox"></i>
+                        <h5>No Claims Yet</h5>
+                        <p>You haven't submitted any claims yet.</p>
+                        <button class="btn-primary mt-3" onclick="switchTab('file')">
+                            <i class="bi bi-plus-circle me-2"></i>File Your First Claim
+                        </button>
+                    </div>
+                `;
+            }
+        } catch (error) {
+            console.error('Error loading history:', error);
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="bi bi-exclamation-triangle text-danger"></i>
+                    <h5>Failed to Load Claims</h5>
+                    <p>Please try again later.</p>
+                </div>
+            `;
+        }
+    }
+    
+    // CSRF token helper
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    // Set max date for date of service (today)
+    document.getElementById('dateOfService').max = new Date().toISOString().split('T')[0];
+</script>
 
 {% endblock %}
-
-

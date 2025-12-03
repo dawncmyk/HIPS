@@ -721,3 +721,191 @@ def client_claims(request):
         "user": user,
         "profile": profile
     })
+
+# Add these to Client/views.py
+
+@login_required
+@csrf_exempt
+def submit_claim(request):
+    """Submit a new insurance claim"""
+    if request.method == 'POST':
+        try:
+            # Get form data
+            service_type = request.POST.get('service_type')
+            date_of_service = request.POST.get('date_of_service')
+            facility_name = request.POST.get('facility_name')
+            doctor_name = request.POST.get('doctor_name', '')
+            reason = request.POST.get('reason')
+            diagnosis = request.POST.get('diagnosis')
+            
+            # Validate required fields
+            if not all([service_type, date_of_service, facility_name, reason, diagnosis]):
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Please fill in all required fields'
+                })
+            
+            # Get user's current insurance plan
+            try:
+                user_plan = InsurancePlanUser.objects.filter(user=request.user).latest('date_added')
+                insurance_plan = user_plan.insurance_plan
+            except InsurancePlanUser.DoesNotExist:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'You do not have an active insurance plan'
+                })
+            
+            # Create claim
+            claim = Claim.objects.create(
+                user=request.user,
+                insurance_plan=insurance_plan,
+                service_type=service_type,
+                date_of_service=date_of_service,
+                facility_name=facility_name,
+                doctor_name=doctor_name,
+                reason=reason,
+                diagnosis=diagnosis,
+                status='pending'
+            )
+            
+            # Handle file upload if present
+            if 'loa_file' in request.FILES:
+                claim.loa_file = request.FILES['loa_file']
+                claim.save()
+            
+            return JsonResponse({
+                'success': True,
+                'message': 'Claim submitted successfully',
+                'claim_id': claim.id,
+                'claim_reference': f'CLM-{claim.submitted_at.year}-{claim.id}'
+            })
+            
+        except Exception as e:
+            print(f"Error submitting claim: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return JsonResponse({
+                'success': False,
+                'message': f'An error occurred: {str(e)}'
+            })
+    
+    return JsonResponse({
+        'success': False,
+        'message': 'Invalid request method'
+    })
+
+
+@login_required
+def get_claim_history(request):
+    """Get user's claim history"""
+    try:
+        claims = Claim.objects.filter(user=request.user).order_by('-submitted_at')
+        
+        claims_data = []
+        for claim in claims:
+            claims_data.append({
+                'id': claim.id,
+                'reference': f'CLM-{claim.submitted_at.year}-{claim.id}',
+                'service_type': claim.service_type,
+                'date_of_service': claim.date_of_service.strftime('%b %d, %Y'),
+                'facility_name': claim.facility_name,
+                'amount': str(claim.amount) if claim.amount else '-',
+                'status': claim.status,
+                'submitted_at': claim.submitted_at.strftime('%b %d, %Y'),
+                'has_loa': bool(claim.loa_file)
+            })
+        
+        return JsonResponse({
+            'success': True,
+            'claims': claims_data
+        })
+        
+    except Exception as e:
+        print(f"Error fetching claim history: {str(e)}")
+        return JsonResponse({
+            'success': False,
+            'message': 'Failed to load claim history'
+        })
+
+
+@login_required
+@csrf_exempt
+def verify_face_for_claim(request):
+    """Verify user's face for claim submission"""
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            
+            if 'embedding' not in data:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'No face embedding provided'
+                })
+            
+            input_embedding = np.array(data['embedding'])
+            
+            # Validate embedding
+            if len(input_embedding) != 128:
+                return JsonResponse({
+                    'success': False,
+                    'message': f'Invalid embedding size: {len(input_embedding)}'
+                })
+            
+            # Get user's stored face embedding
+            try:
+                profile = request.user.userprofile
+                if not profile.has_face_recognition():
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Face recognition not set up for your account'
+                    })
+                
+                stored_embedding = np.array(profile.face_embedding)
+                
+                # Calculate Euclidean distance
+                distance = np.linalg.norm(input_embedding - stored_embedding)
+                
+                MATCH_THRESHOLD = 0.6
+                
+                print(f"Face verification for {request.user.username}: distance = {distance}")
+                
+                if distance < MATCH_THRESHOLD:
+                    return JsonResponse({
+                        'success': True,
+                        'message': 'Face verification successful'
+                    })
+                else:
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Face verification failed. Please try again.'
+                    })
+                    
+            except UserProfile.DoesNotExist:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'User profile not found'
+                })
+                
+        except json.JSONDecodeError:
+            return JsonResponse({
+                'success': False,
+                'message': 'Invalid request data'
+            })
+        except Exception as e:
+            print(f"Face verification error: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return JsonResponse({
+                'success': False,
+                'message': f'An error occurred: {str(e)}'
+            })
+    
+    return JsonResponse({
+        'success': False,
+        'message': 'Invalid request method'
+    })
+
+
+# Add these URLs to Client/urls.py
+# In the urlpatterns list, add:
+

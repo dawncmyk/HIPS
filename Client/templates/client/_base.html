@@ -619,19 +619,19 @@
                 </div>
                 <span>Dashboard</span>
             </a>
-            <a href="{% url 'client_profile' %}" class="nav-item {% if active_page == 'client_profile' %}active{% endif %}"" data-page="profile">
+            <a href="{% url 'client_profile' %}" class="nav-item {% if active_page == 'client_profile' %}active{% endif %}" data-page="profile">
                 <div class="nav-icon">
                     <i class="bi bi-person"></i>
                 </div>
                 <span>Profile</span>
             </a>
-            <a href="{% url 'client_insurance_plan' %}" class="nav-item {% if active_page == 'client_insurance_plan' %}active{% endif %}"" data-page="insurance">
+            <a href="{% url 'client_insurance_plan' %}" class="nav-item {% if active_page == 'client_insurance_plan' %}active{% endif %}" data-page="insurance">
                 <div class="nav-icon">
                     <i class="bi bi-shield-check"></i>
                 </div>
                 <span>Insurance Plan</span>
             </a>
-            <a href="{% url 'client_claims' %}" class="nav-item {% if active_page == 'client_claims' %}active{% endif %}"" data-page="claims">
+            <a href="{% url 'client_claims' %}" class="nav-item {% if active_page == 'client_claims' %}active{% endif %}" data-page="claims">
                 <div class="nav-icon">
                     <i class="bi bi-clipboard-check"></i>
                 </div>
@@ -892,14 +892,10 @@
 
         // Check on resize
         window.addEventListener('resize', checkScreenSize);
-
-        // ===================================
-        // INITIAL LOAD
-        // ===================================
-        document.addEventListener('DOMContentLoaded', function() {
-            // Load dashboard content initially
-            loadContent('dashboard');
-        });
+        
     </script>
+    {% block extra_js %}
+    {% endblock %}
 </body>
 </html>
+
