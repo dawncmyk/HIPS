@@ -2,18 +2,7 @@
 {% load static %}
 
 {% block title %}Dashboard{% endblock %}
-
 {% block content %}
 <!-- Content will be dynamically loaded by JavaScript -->
-<div id="dashboardContent"></div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-    // This is a fallback in case JavaScript doesn't load the content
-    document.addEventListener('DOMContentLoaded', function() {
-        // Dashboard content will be loaded via JavaScript from the base template
-        console.log('Dashboard template loaded');
-    });
-</script>
+<div id="dashboardContent">Welcome to dashboard bad bitch!!</div>
 {% endblock %}

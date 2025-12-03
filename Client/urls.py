@@ -31,7 +31,11 @@ urlpatterns = [
 
     path('personalinfo/', views.client_personalinfo, name='client_personalinfo'),
     path('save-personal-info/', views.save_personal_info, name='save_personal_info'),
+    
     path('dashboard/', views.client_dashboard, name='client_dashboard'),
+    path('profile/', views.client_profile, name='client_profile'),
+    path('insurance-plan/', views.client_insurance_plan, name='client_insurance_plan'),
+    path('claims/', views.client_claims, name='client_claims'),
     
     # Optional: Add a login redirect helper
     path('login-redirect/', views.login_redirect, name='login_redirect'),

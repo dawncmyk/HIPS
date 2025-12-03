@@ -123,3 +123,8 @@ SESSION_COOKIE_AGE = 86400  # 24 hours
 SESSION_SAVE_EVERY_REQUEST = True
 
 LOGIN_REDIRECT_URL = '/login-redirect/'
+
+SESSION_COOKIE_NAME = 'hips_session'
+CSRF_COOKIE_NAME = 'hips_csrftoken'
+
+

@@ -313,6 +313,47 @@ def face_login(request):
     })
 
 
+# def get_redirect_url_based_on_profile(user):
+#     """
+#     Helper function to determine where to redirect user after login
+#     based on their profile completion status
+#     """
+#     try:
+#         profile = user.userprofile
+        
+#         # Check if user has essential personal information filled
+#         # You can adjust these conditions based on your requirements
+        
+#         # Option 1: Check if profile is marked as complete
+#         if profile.is_profile_complete:
+#             return '/dashboard/'
+        
+#         # Option 2: Check specific required fields
+#         has_essential_info = (
+#             profile.date_of_birth is not None and
+#             profile.gender and
+#             profile.civil_status and
+#             profile.street_address and
+#             profile.barangay and
+#             profile.city_municipality and
+#             profile.province
+#         )
+        
+#         if has_essential_info:
+#             return '/dashboard/'
+#         else:
+#             return '/personalinfo/'
+            
+#     except UserProfile.DoesNotExist:
+#         # If profile doesn't exist, redirect to personal info page
+#         return '/personalinfo/'
+#     except AttributeError:
+#         # If any attribute error occurs
+#         return '/personalinfo/'
+
+from django.urls import reverse
+from .models import UserProfile
+
 def get_redirect_url_based_on_profile(user):
     """
     Helper function to determine where to redirect user after login
@@ -320,15 +361,12 @@ def get_redirect_url_based_on_profile(user):
     """
     try:
         profile = user.userprofile
-        
-        # Check if user has essential personal information filled
-        # You can adjust these conditions based on your requirements
-        
-        # Option 1: Check if profile is marked as complete
+
+        # Check if profile is marked as complete
         if profile.is_profile_complete:
-            return '/dashboard/'
-        
-        # Option 2: Check specific required fields
+            return reverse('client_dashboard')
+
+        # Check specific required fields
         has_essential_info = (
             profile.date_of_birth is not None and
             profile.gender and
@@ -338,18 +376,19 @@ def get_redirect_url_based_on_profile(user):
             profile.city_municipality and
             profile.province
         )
-        
+
         if has_essential_info:
-            return '/dashboard/'
+            return reverse('client_dashboard')
         else:
-            return '/personalinfo/'
-            
+            return reverse('client_personalinfo')
+
     except UserProfile.DoesNotExist:
         # If profile doesn't exist, redirect to personal info page
-        return '/personalinfo/'
+        return reverse('client_personalinfo')
     except AttributeError:
         # If any attribute error occurs
-        return '/personalinfo/'
+        return reverse('client_personalinfo')
+
 
 
 # Add a simple redirect view for testing
@@ -758,13 +797,6 @@ def save_personal_info(request):
         'message': 'Invalid request method'
     })
 
-@login_required
-def client_dashboard(request):
-    """
-    Main dashboard view - only accessible if profile is complete
-    """
-    return render(request, 'client/client_dashboard.html')
-
 
 @profile_completion_required
 def protected_view(request):
@@ -800,4 +832,47 @@ def custom_login_redirect(request):
             return redirect('client_personalinfo')
     
     return redirect('client_login')
-    
+
+@login_required
+def client_dashboard(request):
+    user = request.user
+    profile = request.user.userprofile
+
+    return render(request, "client/client_dashboard.html", {
+        "active_page": "client_dashboard",
+        "user": user,
+        "profile": profile
+    })
+
+@login_required
+def client_profile(request):
+    user = request.user
+    profile = request.user.userprofile
+
+    return render(request, "client/client_profile.html", {
+        "active_page": "client_profile",
+        "user": user,
+        "profile": profile
+    })
+
+@login_required
+def client_insurance_plan(request):
+    user = request.user
+    profile = request.user.userprofile
+
+    return render(request, "client/client_insurance_plan.html", {
+        "active_page": "client_insurance_plan",
+        "user": user,
+        "profile": profile
+    })
+
+@login_required
+def client_claims(request):
+    user = request.user
+    profile = request.user.userprofile
+
+    return render(request, "client/client_claims.html", {
+        "active_page": "client_claims",
+        "user": user,
+        "profile": profile
+    })
