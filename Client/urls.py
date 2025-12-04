@@ -33,7 +33,10 @@ urlpatterns = [
     path('save-personal-info/', views.save_personal_info, name='save_personal_info'),
     
     path('dashboard/', views.client_dashboard, name='client_dashboard'),
+    
     path('profile/', views.client_profile, name='client_profile'),
+    path('profile/update/', views.update_profile, name='update_profile'),
+    
     path('insurance-plan/', views.client_insurance_plan, name='client_insurance_plan'),
     path('insurance-plan/choose-insurance-plan', views.client_choose_insurance_plan, name='client_choose_insurance_plan'),
     path('insurance-plan/save/', views.save_insurance_plan, name='save_insurance_plan'),

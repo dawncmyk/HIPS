@@ -454,7 +454,8 @@ def save_personal_info(request):
     if request.method == 'POST':
         try:
             profile = request.user.userprofile
-
+            user = request.user
+            
             print("User:", request.user)
             print("Is authenticated:", request.user.is_authenticated)
             print("Method:", request.method)
@@ -472,6 +473,10 @@ def save_personal_info(request):
                 except ValueError as e:
                     print(f"Date parsing error: {e}")
                     pass
+
+            user.first_name = request.POST.get('first_name', '')
+            user.last_name = request.POST.get('last_name', '')
+            user.save()
             
             profile.gender = request.POST.get('gender', '')
             profile.civil_status = request.POST.get('civilStatus', '')
@@ -598,6 +603,71 @@ def client_profile(request):
         "active_page": "client_profile",
         "user": user,
         "profile": profile
+    })
+
+@login_required
+@csrf_exempt
+def update_profile(request):
+    """
+    API endpoint to update user profile information
+    """
+    if request.method == 'POST':
+        try:
+            profile = request.user.userprofile
+            user = request.user
+            
+            # Update User model fields
+            user.first_name = request.POST.get('first_name', '')
+            user.last_name = request.POST.get('last_name', '')
+            user.save()
+
+            # Update Profile fields
+            profile.gender = request.POST.get('gender', '')
+            profile.civil_status = request.POST.get('civilStatus', '')
+            profile.nationality = request.POST.get('nationality', '')
+            profile.occupation = request.POST.get('occupation', '')
+            
+            # Address
+            profile.street_address = request.POST.get('street', '')
+            profile.barangay = request.POST.get('barangay', '')
+            profile.city_municipality = request.POST.get('city', '')
+            profile.province = request.POST.get('province', '')
+            profile.zip_code = request.POST.get('zipCode', '')
+            
+            # Health
+            profile.allergies = request.POST.get('allergies', '')
+            profile.current_medications = request.POST.get('medications', '')
+            profile.family_medical_history = request.POST.get('familyHistory', '')
+            profile.smoking_habits = request.POST.get('smoking', '')
+            profile.alcohol_consumption = request.POST.get('alcohol', '')
+            
+            # Beneficiary
+            profile.beneficiary_name = request.POST.get('beneficiaryName', '')
+            profile.beneficiary_relationship = request.POST.get('relationship', '')
+            profile.beneficiary_contact = request.POST.get('beneficiaryContact', '')
+            
+            # Update completion percentage
+            profile.update_completion_percentage()
+            profile.save()
+            
+            return JsonResponse({
+                'success': True,
+                'message': 'Profile updated successfully',
+                'completion_percentage': profile.profile_completion_percentage
+            })
+            
+        except Exception as e:
+            print(f"Error updating profile: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return JsonResponse({
+                'success': False,
+                'message': f'Error updating profile: {str(e)}'
+            })
+    
+    return JsonResponse({
+        'success': False,
+        'message': 'Invalid request method'
     })
 
 # @login_required
