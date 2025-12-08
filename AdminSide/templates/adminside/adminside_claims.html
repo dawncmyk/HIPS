@@ -1,999 +1,2038 @@
-<!-- AdminSide\templates\adminside\adminside_claims.html -->
 {% extends "adminside/_base.html" %}
 {% load static %}
 
 {% block title %}Claim Management{% endblock %}
 {% block content %}
+<div class="claim-management-container">
+    <!-- Header -->
+    <div class="claim-management-header">
+        <h1 class="claim-management-title">Claim Management</h1>
+        <p class="claim-management-subtitle">Review and manage client claims and LOA requests</p>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+        <!-- Pending Claims Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Pending LOAs</h3>
+                <i class="bi bi-clock-fill stat-icon" style="color: #f59e0b;"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number" id="pendingCount">0</p>
+                <p class="stat-description">Awaiting review</p>
+            </div>
+        </div>
+
+        <!-- Approved Claims Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Approved LOAs</h3>
+                <i class="bi bi-check-circle-fill stat-icon" style="color: #10b981;"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number" id="approvedCount">0</p>
+                <p class="stat-description">This month</p>
+            </div>
+        </div>
+
+        <!-- Total Claims Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Total Claims</h3>
+                <i class="bi bi-file-text-fill stat-icon" style="color: #3b82f6;"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number" id="totalCount">0</p>
+                <p class="stat-description">All time</p>
+            </div>
+        </div>
+
+        <!-- Rejected Claims Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Rejected Claims</h3>
+                <i class="bi bi-x-circle-fill stat-icon" style="color: #ef4444;"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number" id="rejectedCount">0</p>
+                <p class="stat-description">Declined requests</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Claims Section -->
+    <div class="claims-section">
+        <div class="section-header">
+            <h2 class="section-title">Claims Management</h2>
+            <p class="section-subtitle">Review and process LOA requests</p>
+        </div>
+
+        <!-- Status Tabs -->
+        <div class="status-tabs">
+            <button class="status-tab active" data-status="all">All Claims</button>
+            <button class="status-tab" data-status="pending">Pending</button>
+            <button class="status-tab" data-status="approved">Approved</button>
+            <button class="status-tab" data-status="rejected">Rejected</button>
+        </div>
+
+        <!-- Claims Table -->
+        <div class="table-container">
+            <div class="table-responsive">
+                <table class="claims-table">
+                    <thead>
+                        <tr>
+                            <th>LOA ID</th>
+                            <th>Client</th>
+                            <th>Service Type</th>
+                            <th>Facility</th>
+                            <th>Date of Service</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="claimsTableBody">
+                        <!-- Dynamically loaded -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LOA Review Modal -->
+<div id="loaReviewModal" class="modal-overlay">
+    <div class="modal-container large-modal">
+        <!-- Modal Header with Close Button -->
+        <div class="modal-header">
+            <div class="header-left">
+                <h3 class="modal-title">LOA Request Review</h3>
+                <div class="application-id">
+                    <span id="loaIdText">LOA-001</span>
+                    • 
+                    <span id="loaDateText">Submitted October 14, 2025 at 06:10 PM</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="status-section" id="statusSection">
+                    <div class="status-badge pending-status" id="statusBadge">
+                        <i class="bi bi-clock-fill"></i>
+                        Pending Review
+                    </div>
+                </div>
+                <button class="btn-close-modal" onclick="closeLoaReviewModal()">&times;</button>
+            </div>
+        </div>
+        
+        <div class="modal-body review-modal-body">
+            <div class="loading" id="modalLoading">Loading LOA details...</div>
+            <div id="modalContent" style="display: none;">
+                <!-- Main Content Container -->
+                <div class="review-content">
+                    
+                    <!-- Review Status Section (Shown for Approved/Rejected) -->
+                    <div id="reviewStatusSection" class="review-status-section" style="display: none;">
+                        <h5 class="section-title">Review Status</h5>
+                        <div id="reviewStatusContent" class="status-content">
+                            <!-- This will be populated dynamically based on status -->
+                        </div>
+                    </div>
+                    
+                    <!-- Review Actions Section (Shown for Pending only) -->
+                    <div id="reviewActionsSection" class="review-actions-section" style="display: none;">
+                        <h5 class="section-title">Review Actions</h5>
+                        <p class="section-description">Take action on this LOA request</p>
+                        <div class="action-buttons">
+                            <button type="button" class="btn-approve-action" onclick="approveLOA()">
+                                <i class="bi bi-check-circle-fill"></i> Approve LOA
+                            </button>
+                            <button type="button" class="btn-reject-action" onclick="showRejectLoaModal()">
+                                <i class="bi bi-x-circle-fill"></i> Reject LOA
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Face Verification -->
+                    <div class="verification-section">
+                        <h5 class="section-title">Face Verification</h5>
+                        <p class="section-description">AI-powered identity verification for this request</p>
+                        
+                        <div class="verification-grid">
+                            <div class="verification-item">
+                                <label>Verification Status</label>
+                                <div id="faceVerificationStatus" class="verification-value verified">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    Verified
+                                </div>
+                            </div>
+                            <div class="verification-item">
+                                <label>Verification Date</label>
+                                <div id="verificationDate" class="verification-value">October 14, 2025 at 06:05 PM</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Client Information -->
+                    <div class="client-info-section">
+                        <h5 class="section-title">Client Information</h5>
+                        
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <label>Client ID</label>
+                                <div id="clientId" class="info-value">CLI-001</div>
+                            </div>
+                            <div class="info-item">
+                                <label>Full Name</label>
+                                <div id="clientName" class="info-value">Anna Garcia</div>
+                            </div>
+                            <div class="info-item full-width">
+                                <label>Email</label>
+                                <div id="clientEmail" class="info-value">annagarcia@email.com</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Service Details -->
+                    <div class="service-details-section">
+                        <h5 class="section-title">Service Details</h5>
+                        <p class="section-description">Medical service and appointment information</p>
+                        
+                        <div class="service-grid">
+                            <div class="service-item">
+                                <label>Service Type</label>
+                                <div id="serviceType" class="service-value">Medical Consultation</div>
+                            </div>
+                            <div class="service-item">
+                                <label>Date of Service</label>
+                                <div id="serviceDate" class="service-value">October 16, 2025 at 05:00 PM</div>
+                            </div>
+                            <div class="service-item">
+                                <label>Facility Name</label>
+                                <div id="facilityName" class="service-value">Makati Medical Center</div>
+                            </div>
+                            <div class="service-item">
+                                <label>Doctor Name</label>
+                                <div id="doctorName" class="service-value">Dr. Maria Santos</div>
+                            </div>
+                        </div>
+
+                        <div class="claim-details">
+                            <div class="detail-item full-width">
+                                <label>Reason for Claim</label>
+                                <div id="claimReason" class="detail-value">Annual physical examination</div>
+                            </div>
+                            <div class="detail-item full-width">
+                                <label>Diagnosis</label>
+                                <div id="claimDiagnosis" class="detail-value">Routine checkup</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Supporting Documents -->
+                    <div class="documents-section">
+                        <h5 class="section-title">Supporting Documents</h5>
+                        <p class="section-description">Documents submitted with this LOA request</p>
+                        
+                        <div class="documents-grid">
+                            <div class="document-item">
+                                <label>Doctor's Referral</label>
+                                <div class="document-info">
+                                    <div id="referralUploadDate" class="document-date">
+                                        Uploaded October 14, 2025 at 06:00 PM
+                                    </div>
+                                    <button class="btn-view-document" id="viewReferralBtn">
+                                        <i class="bi bi-eye"></i> View Document
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="document-item">
+                                <label>Medical Certificate</label>
+                                <div class="document-info">
+                                    <div id="medicalCertUploadDate" class="document-date">
+                                        Uploaded October 14, 2025 at 05:55 PM
+                                    </div>
+                                    <button class="btn-view-document" id="viewMedicalCertBtn">
+                                        <i class="bi bi-eye"></i> View Document
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-cancel" onclick="closeLoaReviewModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reject LOA Modal -->
+<div id="rejectLoaModal" class="modal-overlay" style="display: none; z-index: 1001;">
+    <div class="modal-container medium-modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Reject LOA Request</h3>
+            <button class="btn-close-modal" onclick="closeRejectLoaModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="modal-description">Please provide a reason for rejecting this LOA request. This will be sent to the client.</p>
+            <div class="form-group">
+                <label for="rejectLoaMessage" class="form-label">Reason for Rejection</label>
+                <textarea 
+                    id="rejectLoaMessage" 
+                    class="form-control" 
+                    rows="4" 
+                    placeholder="e.g., Incomplete medical documentation. Please provide a detailed medical certificate from your physician."
+                ></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-cancel" onclick="closeRejectLoaModal()">Cancel</button>
+            <button type="button" class="btn-reject-application" onclick="submitLoaRejection()">Reject LOA</button>
+        </div>
+    </div>
+</div>
+
+<!-- Approve LOA Modal -->
+<div id="approveLoaModal" class="modal-overlay" style="display: none; z-index: 1001;">
+    <div class="modal-container medium-modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Approve LOA Request</h3>
+            <button class="btn-close-modal" onclick="closeApproveLoaModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="modal-description">Approve this LOA request and specify any details.</p>
+            <div class="form-group">
+                <label for="approvedAmount" class="form-label">Approved Amount (₱)</label>
+                <input type="number" id="approvedAmount" class="form-control" placeholder="Enter amount" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+                <label for="approvalNotes" class="form-label">Notes (Optional)</label>
+                <textarea 
+                    id="approvalNotes" 
+                    class="form-control" 
+                    rows="3" 
+                    placeholder="Add any approval notes..."
+                ></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-cancel" onclick="closeApproveLoaModal()">Cancel</button>
+            <button type="button" class="btn-approve-action" onclick="submitLoaApproval()">Approve LOA</button>
+        </div>
+    </div>
+</div>
+
 <style>
-    /* Dashboard Content Styles */
-    .dashboard-content {
-        padding: 30px;
+.claim-management-container {
+    padding: 30px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.claim-management-header {
+    margin-bottom: 30px;
+}
+
+.claim-management-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+}
+
+.claim-management-subtitle {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* Stats Row */
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e5e7eb;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 15px;
+}
+
+.stat-title {
+    font-size: 14px;
+    color: #6b7280;
+    font-weight: 500;
+    margin: 0;
+}
+
+.stat-icon {
+    font-size: 24px;
+}
+
+.stat-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.stat-number {
+    font-size: 32px;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+    line-height: 1;
+}
+
+.stat-description {
+    font-size: 13px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* Claims Section */
+.claims-section {
+    background: white;
+    border-radius: 12px;
+    padding: 30px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e5e7eb;
+}
+
+.section-header {
+    margin-bottom: 24px;
+}
+
+.section-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+}
+
+.section-subtitle {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* Status Tabs */
+.status-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+
+.status-tab {
+    padding: 8px 16px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #6b7280;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.status-tab:hover {
+    background: #f3f4f6;
+}
+
+.status-tab.active {
+    background: #3b82f6;
+    color: white;
+    border-color: #3b82f6;
+}
+
+/* Table Styles */
+.table-container {
+    overflow-x: auto;
+}
+
+.claims-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.claims-table thead {
+    background: #f9fafb;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.claims-table th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+    white-space: nowrap;
+}
+
+.claims-table td {
+    padding: 16px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 14px;
+}
+
+.claims-table tbody tr:hover {
+    background: #f9fafb;
+}
+
+/* Status Badges */
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-badge.pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-badge.approved {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-badge.rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Actions Column */
+.actions {
+    white-space: nowrap;
+}
+
+.btn-review {
+    padding: 8px 16px;
+    background: #3b82f6;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-review:hover {
+    background: #2563eb;
+    transform: translateY(-1px);
+}
+
+/* No Data State */
+.no-data {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.no-data-content h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+}
+
+.no-data-content p {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* ===== MODAL STYLES ===== */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+}
+
+.modal-container {
+    background: white;
+    border-radius: 12px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.large-modal {
+    max-width: 1000px;
+}
+
+.medium-modal {
+    max-width: 500px;
+    width: 100%;
+}
+
+/* Modal Header */
+.modal-header {
+    padding: 24px 32px;
+    border-bottom: 1px solid #eaeaea;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-left {
+    flex: 1;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.modal-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0 0 4px 0;
+}
+
+.application-id {
+    color: #666;
+    font-size: 14px;
+    margin: 0;
+}
+
+.btn-close-modal {
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: #666;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-close-modal:hover {
+    color: #333;
+}
+
+.modal-body {
+    padding: 32px;
+}
+
+.modal-description {
+    font-size: 14px;
+    color: #6b7280;
+    margin-bottom: 20px;
+    line-height: 1.5;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 8px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #374151;
+    resize: vertical;
+    font-family: inherit;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.loading {
+    text-align: center;
+    padding: 40px;
+    color: #6b7280;
+    font-size: 16px;
+}
+
+.modal-footer {
+    padding: 20px 32px;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+/* Status Badge in Header */
+.status-section {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.status-badge {
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.approved-status {
+    background-color: #d4f8e8;
+    color: #0a8f4e;
+    border: 1px solid #a6f0cf;
+}
+
+.rejected-status {
+    background-color: #ffe5e5;
+    color: #d93025;
+    border: 1px solid #ffcccc;
+}
+
+.pending-status {
+    background-color: #fff4e5;
+    color: #ff8c00;
+    border: 1px solid #ffe0b2;
+}
+
+.review-status {
+    background-color: #e6f2ff;
+    color: #0066cc;
+    border: 1px solid #c2d9ff;
+}
+
+/* Review Modal Specific Styles */
+.review-modal-body {
+    padding: 0;
+}
+
+.review-content {
+    padding: 0 32px 24px 32px;
+}
+
+/* Section Titles */
+.section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0 0 8px 0;
+}
+
+.section-description {
+    font-size: 14px;
+    color: #666;
+    margin: 0 0 24px 0;
+    line-height: 1.5;
+}
+
+/* Review Status Section */
+.review-status-section {
+    margin: 24px 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.status-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.status-content p {
+    margin: 0;
+    font-size: 14px;
+    color: #333;
+    line-height: 1.5;
+}
+
+.status-content strong {
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+/* Review Actions Section */
+.review-actions-section {
+    margin: 24px 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+}
+
+.btn-approve-action,
+.btn-reject-action {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-approve-action {
+    background: #10b981;
+    color: white;
+}
+
+.btn-approve-action:hover {
+    background: #059669;
+}
+
+.btn-reject-action {
+    background: #ef4444;
+    color: white;
+}
+
+.btn-reject-action:hover {
+    background: #dc2626;
+}
+
+/* Verification Section */
+.verification-section {
+    margin: 32px 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.verification-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 16px;
+}
+
+.verification-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.verification-item label {
+    font-size: 14px;
+    color: #666;
+    font-weight: 500;
+}
+
+.verification-value {
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.verification-value.verified {
+    background: #e7f6ef;
+    color: #0a8f4e;
+    border-color: #a6f0cf;
+}
+
+/* Client Information */
+.client-info-section {
+    margin: 32px 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 16px;
+}
+
+.info-item.full-width {
+    grid-column: 1 / -1;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.info-item label {
+    font-size: 14px;
+    color: #666;
+    font-weight: 500;
+}
+
+.info-value {
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    color: #333;
+    line-height: 1.5;
+}
+
+/* Service Details */
+.service-details-section {
+    margin: 32px 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.service-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 16px;
+}
+
+.service-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.service-item label {
+    font-size: 14px;
+    color: #666;
+    font-weight: 500;
+}
+
+.service-value {
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    color: #333;
+    line-height: 1.5;
+}
+
+.claim-details {
+    margin-top: 20px;
+}
+
+.detail-item {
+    margin-bottom: 16px;
+}
+
+.detail-item label {
+    font-size: 14px;
+    color: #666;
+    font-weight: 500;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.detail-value {
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    color: #333;
+    line-height: 1.5;
+}
+
+/* Documents Section */
+.documents-section {
+    margin: 32px 0;
+}
+
+.documents-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 16px;
+}
+
+.document-item {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.document-item label {
+    font-size: 14px;
+    color: #666;
+    font-weight: 500;
+}
+
+.document-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #eaeaea;
+}
+
+.document-date {
+    font-size: 14px;
+    color: #666;
+}
+
+.btn-view-document {
+    padding: 8px 16px;
+    background: #0066cc;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.3s ease;
+}
+
+.btn-view-document:hover {
+    background: #0052a3;
+}
+
+.btn-view-document:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+}
+
+/* Review Status Tables */
+.review-status-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+}
+
+.review-status-table td {
+    padding: 8px 0;
+    border-bottom: 1px solid #eaeaea;
+    vertical-align: top;
+}
+
+.review-status-table .label {
+    width: 120px;
+    color: #666;
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.review-status-table .value {
+    color: #1a1a1a;
+    font-size: 14px;
+}
+
+.review-status-table .value.strong {
+    font-weight: 600;
+    color: #0a8f4e;
+}
+
+.review-status-table .rejection-reason {
+    color: #d93025;
+    font-style: italic;
+    margin-top: 8px;
+    padding-left: 8px;
+    border-left: 3px solid #d93025;
+}
+
+/* Rejection Reason Box */
+.rejection-reason-box {
+    margin-top: 20px;
+    padding: 16px;
+    background: #fee2e2;
+    border-radius: 8px;
+    border-left: 4px solid #ef4444;
+}
+
+.rejection-reason-box p {
+    margin: 0;
+    color: #991b1b;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .stats-row {
+        grid-template-columns: repeat(2, 1fr);
     }
-    
-    .dashboard-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 30px;
-    }
-    
-    .dashboard-title {
-        font-size: 28px;
-        font-weight: 700;
-        color: #1f2937;
-        margin: 0;
-    }
-    
-    /* Stats Cards */
-    .stats-container {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 20px;
-        margin-bottom: 30px;
-    }
-    
-    .stat-card {
-        background: white;
-        border-radius: 12px;
+}
+
+@media (max-width: 768px) {
+    .claim-management-container {
         padding: 20px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        transition: all 0.3s ease;
     }
     
-    .stat-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    .claim-management-title {
+        font-size: 24px;
     }
     
-    .stat-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 15px;
+    .stats-row {
+        grid-template-columns: 1fr;
     }
     
-    .stat-title {
-        font-size: 14px;
-        color: #6b7280;
-        font-weight: 500;
-        margin: 0;
-    }
-    
-    .stat-icon {
-        font-size: 20px;
-        color: #9ca3af;
-    }
-    
-    .stat-number {
-        font-size: 32px;
-        font-weight: 700;
-        color: #1f2937;
-        margin: 0 0 8px 0;
-    }
-    
-    .stat-description {
-        font-size: 13px;
-        color: #6b7280;
-        margin: 0;
-    }
-    
-    /* Claims Table */
-    .table-container {
-        background: white;
-        border-radius: 12px;
+    .claims-section {
         padding: 20px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    
+    .status-tabs {
         overflow-x: auto;
-    }
-    
-    .table-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 20px;
-    }
-    
-    .table-title {
-        font-size: 20px;
-        font-weight: 600;
-        color: #1f2937;
-        margin: 0;
-    }
-    
-    .search-box {
-        position: relative;
-        width: 300px;
-    }
-    
-    .search-box input {
-        width: 100%;
-        padding: 10px 16px 10px 40px;
-        border: 1px solid #e5e7eb;
-        border-radius: 8px;
-        font-size: 14px;
-        transition: all 0.3s ease;
-    }
-    
-    .search-box input:focus {
-        outline: none;
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-    }
-    
-    .search-icon {
-        position: absolute;
-        left: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #9ca3af;
+        flex-wrap: nowrap;
+        padding-bottom: 8px;
     }
     
     .claims-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-    
-    .claims-table th {
-        background: #f9fafb;
-        padding: 12px 16px;
-        text-align: left;
-        font-size: 14px;
-        font-weight: 600;
-        color: #374151;
-        border-bottom: 1px solid #e5e7eb;
-    }
-    
-    .claims-table td {
-        padding: 16px;
-        border-bottom: 1px solid #f3f4f6;
-        font-size: 14px;
-    }
-    
-    .claims-table tr:hover {
-        background: #f9fafb;
-    }
-    
-    /* Badges */
-    .badge {
-        display: inline-block;
-        padding: 6px 12px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 600;
-    }
-    
-    .badge-pending {
-        background: #fef3c7;
-        color: #92400e;
-    }
-    
-    .badge-approved {
-        background: #dcfce7;
-        color: #15803d;
-    }
-    
-    .badge-rejected {
-        background: #fee2e2;
-        color: #991b1b;
-    }
-    
-    /* Action Buttons */
-    .action-buttons {
-        display: flex;
-        gap: 8px;
-    }
-    
-    .btn-view, .btn-approve, .btn-reject, .btn-pdf {
-        padding: 6px 12px;
-        border: none;
-        border-radius: 6px;
-        font-size: 12px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-    }
-    
-    .btn-view {
-        background: #3b82f6;
-        color: white;
-    }
-    
-    .btn-view:hover {
-        background: #2563eb;
-    }
-    
-    .btn-approve {
-        background: #10b981;
-        color: white;
-    }
-    
-    .btn-approve:hover {
-        background: #059669;
-    }
-    
-    .btn-reject {
-        background: #ef4444;
-        color: white;
-    }
-    
-    .btn-reject:hover {
-        background: #dc2626;
-    }
-    
-    .btn-pdf {
-        background: #8b5cf6;
-        color: white;
-    }
-    
-    .btn-pdf:hover {
-        background: #7c3aed;
-    }
-    
-    /* Modal Styles */
-    .modal-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0, 0, 0, 0.5);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 1000;
-        padding: 20px;
-        display: none;
+        display: block;
+        overflow-x: auto;
     }
     
     .modal-container {
-        background: white;
-        border-radius: 12px;
-        width: 100%;
-        max-width: 600px;
-        max-height: 90vh;
-        overflow-y: auto;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-        animation: modalSlideUp 0.3s ease;
+        margin: 10px;
+        max-height: 95vh;
     }
     
     .modal-header {
-        padding: 20px 24px;
-        border-bottom: 1px solid #e5e7eb;
-        display: flex;
+        padding: 16px 20px;
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    .header-right {
+        width: 100%;
         justify-content: space-between;
-        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
     }
     
     .modal-title {
         font-size: 20px;
-        font-weight: 600;
-        color: #1f2937;
-        margin: 0;
-    }
-    
-    .btn-close-modal {
-        background: none;
-        border: none;
-        font-size: 24px;
-        color: #6b7280;
-        cursor: pointer;
-        padding: 0;
-        line-height: 1;
     }
     
     .modal-body {
-        padding: 24px;
+        padding: 20px;
     }
     
-    .modal-footer {
-        padding: 20px 24px;
-        border-top: 1px solid #e5e7eb;
-        display: flex;
-        justify-content: flex-end;
+    .review-content {
+        padding: 0 20px 20px 20px;
+    }
+    
+    .info-grid,
+    .service-grid,
+    .verification-grid,
+    .documents-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .action-buttons {
+        flex-direction: column;
+    }
+    
+    .document-info {
+        flex-direction: column;
+        align-items: flex-start;
         gap: 12px;
     }
     
-    /* Claim Details */
-    .claim-details-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 20px;
-        margin-bottom: 20px;
-    }
-    
-    .detail-item {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-    }
-    
-    .detail-label {
-        font-size: 13px;
-        color: #6b7280;
-        font-weight: 500;
-    }
-    
-    .detail-value {
-        font-size: 14px;
-        color: #1f2937;
-        font-weight: 500;
-    }
-    
-    /* Form Styles */
-    .form-group {
-        margin-bottom: 20px;
-    }
-    
-    .form-label {
-        display: block;
-        font-size: 14px;
-        font-weight: 600;
-        color: #1f2937;
-        margin-bottom: 8px;
-    }
-    
-    .form-control {
+    .btn-view-document {
         width: 100%;
-        padding: 10px 12px;
-        border: 1px solid #d1d5db;
-        border-radius: 8px;
-        font-size: 14px;
-        transition: all 0.3s ease;
-    }
-    
-    .form-control:focus {
-        outline: none;
-        border-color: #3b82f6;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
-    
-    textarea.form-control {
-        resize: vertical;
-        min-height: 80px;
-    }
-    
-    /* Loading Spinner */
-    .loading-spinner {
-        display: flex;
         justify-content: center;
-        align-items: center;
-        padding: 40px;
     }
-    
-    .spinner {
-        width: 40px;
-        height: 40px;
-        border: 3px solid #f3f4f6;
-        border-top-color: #3b82f6;
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-    }
-    
-    @keyframes spin {
-        to { transform: rotate(360deg); }
-    }
-    
-    @keyframes modalSlideUp {
-        from {
-            transform: translateY(20px);
-            opacity: 0;
-        }
-        to {
-            transform: translateY(0);
-            opacity: 1;
-        }
-    }
+}
 </style>
 
-<div class="dashboard-content">
-    <!-- Header -->
-    <div class="dashboard-header">
-        <h1 class="dashboard-title">Claim Management</h1>
-        <div class="logo">
-            <img src="{% static 'images/logo_text.png' %}" alt="Medisure" style="height: 40px;">
-        </div>
-    </div>
-    
-    <!-- Stats Cards -->
-    <div class="stats-container">
-        <div class="stat-card">
-            <div class="stat-header">
-                <h3 class="stat-title">Pending Claims</h3>
-                <i class="bi bi-clock stat-icon"></i>
-            </div>
-            <p class="stat-number" id="pendingCount">0</p>
-            <p class="stat-description">Awaiting review</p>
-        </div>
-        
-        <div class="stat-card">
-            <div class="stat-header">
-                <h3 class="stat-title">Approved Claims</h3>
-                <i class="bi bi-check-circle stat-icon"></i>
-            </div>
-            <p class="stat-number" id="approvedCount">0</p>
-            <p class="stat-description">This month</p>
-        </div>
-        
-        <div class="stat-card">
-            <div class="stat-header">
-                <h3 class="stat-title">Total Claims</h3>
-                <i class="bi bi-file-text stat-icon"></i>
-            </div>
-            <p class="stat-number" id="totalCount">0</p>
-            <p class="stat-description">All time</p>
-        </div>
-        
-        <div class="stat-card">
-            <div class="stat-header">
-                <h3 class="stat-title">Rejected Claims</h3>
-                <i class="bi bi-x-circle stat-icon"></i>
-            </div>
-            <p class="stat-number" id="rejectedCount">0</p>
-            <p class="stat-description">All time</p>
-        </div>
-    </div>
-    
-    <!-- Claims Table -->
-    <div class="table-container">
-        <div class="table-header">
-            <h2 class="table-title">Claims List</h2>
-            <div class="search-box">
-                <i class="bi bi-search search-icon"></i>
-                <input type="text" id="searchInput" placeholder="Search claims...">
-            </div>
-        </div>
-        
-        <div id="claimsTableContainer">
-            <div class="loading-spinner">
-                <div class="spinner"></div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- View Claim Modal -->
-<div id="viewClaimModal" class="modal-overlay">
-    <div class="modal-container">
-        <div class="modal-header">
-            <h3 class="modal-title">Claim Details</h3>
-            <button class="btn-close-modal" onclick="closeViewModal()">&times;</button>
-        </div>
-        <div class="modal-body">
-            <div id="claimDetailsContent">
-                <!-- Dynamically loaded -->
-            </div>
-        </div>
-        <div class="modal-footer">
-            <button class="btn-view" onclick="generatePDF()">
-                <i class="bi bi-download"></i> Generate LOA PDF
-            </button>
-            <button class="btn-approve" onclick="showApproveModal()">
-                <i class="bi bi-check"></i> Approve Claim
-            </button>
-            <button class="btn-reject" onclick="showRejectModal()">
-                <i class="bi bi-x"></i> Reject Claim
-            </button>
-        </div>
-    </div>
-</div>
-
-<!-- Approve Claim Modal -->
-<div id="approveClaimModal" class="modal-overlay">
-    <div class="modal-container">
-        <div class="modal-header">
-            <h3 class="modal-title">Approve Claim</h3>
-            <button class="btn-close-modal" onclick="closeApproveModal()">&times;</button>
-        </div>
-        <form id="approveForm">
-            <div class="modal-body">
-                <div class="form-group">
-                    <label class="form-label" for="approvedAmount">Approved Amount (₱)*</label>
-                    <input type="number" class="form-control" id="approvedAmount" 
-                           placeholder="Enter approved amount" required min="0" step="0.01">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="approvalNotes">Approval Notes (Optional)</label>
-                    <textarea class="form-control" id="approvalNotes" 
-                              placeholder="Add any notes for this approval"></textarea>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn-reject" onclick="closeApproveModal()">Cancel</button>
-                <button type="submit" class="btn-approve">Approve Claim</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Reject Claim Modal -->
-<div id="rejectClaimModal" class="modal-overlay">
-    <div class="modal-container">
-        <div class="modal-header">
-            <h3 class="modal-title">Reject Claim</h3>
-            <button class="btn-close-modal" onclick="closeRejectModal()">&times;</button>
-        </div>
-        <form id="rejectForm">
-            <div class="modal-body">
-                <div class="form-group">
-                    <label class="form-label" for="rejectionReason">Rejection Reason*</label>
-                    <textarea class="form-control" id="rejectionReason" 
-                              placeholder="Explain why this claim is being rejected" required rows="4"></textarea>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn-approve" onclick="closeRejectModal()">Cancel</button>
-                <button type="submit" class="btn-reject">Reject Claim</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
-    // Global variables
-    let currentClaimId = null;
-    let claimsData = [];
+// Global variables
+let currentClaimId = null;
+let claimsData = [];
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadClaims();
+    setupEventListeners();
+});
+
+// Load claims from server
+async function loadClaims() {
+    try {
+        const response = await fetch("{% url 'get_all_claims' %}");
+        const data = await response.json();
+        
+        if (data.success) {
+            claimsData = data.claims;
+            updateStats(claimsData);
+            renderClaimsTable(claimsData);
+        } else {
+            showError('Failed to load claims');
+        }
+    } catch (error) {
+        console.error('Error loading claims:', error);
+        showError('Error loading claims. Please try again.');
+    }
+}
+
+// Update statistics
+function updateStats(claims) {
+    const pending = claims.filter(c => c.status === 'pending').length;
+    const approved = claims.filter(c => c.status === 'approved').length;
+    const rejected = claims.filter(c => c.status === 'rejected').length;
+    const total = claims.length;
     
-    // Initialize when page loads
-    document.addEventListener('DOMContentLoaded', function() {
-        loadClaims();
-        setupEventListeners();
+    document.getElementById('pendingCount').textContent = pending;
+    document.getElementById('approvedCount').textContent = approved;
+    document.getElementById('rejectedCount').textContent = rejected;
+    document.getElementById('totalCount').textContent = total;
+}
+
+// Render claims table
+function renderClaimsTable(claims) {
+    const container = document.getElementById('claimsTableBody');
+    
+    if (claims.length === 0) {
+        container.innerHTML = `
+            <tr>
+                <td colspan="7" class="no-data">
+                    <div class="no-data-content">
+                        <i class="bi bi-file-earmark-text" style="font-size: 48px; color: #6b7280; margin-bottom: 16px;"></i>
+                        <h3>No LOA Requests Found</h3>
+                        <p>There are no LOA requests to display.</p>
+                    </div>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    let tableHTML = '';
+    
+    claims.forEach(claim => {
+        const badgeClass = `status-badge ${claim.status}`;
+        let statusText = claim.status.charAt(0).toUpperCase() + claim.status.slice(1);
+        
+        tableHTML += `
+            <tr class="claim-row" data-status="${claim.status}">
+                <td class="loa-id"><strong>${claim.reference || `LOA-${claim.id.toString().padStart(3, '0')}`}</strong></td>
+                <td class="client-info">
+                    <div>
+                        <strong>${claim.user_name}</strong><br>
+                        <small>${claim.user_email}</small>
+                    </div>
+                </td>
+                <td class="service-type">${claim.service_type}</td>
+                <td class="facility">${claim.facility_name}</td>
+                <td class="service-date">${claim.date_of_service}</td>
+                <td class="status">
+                    <span class="${badgeClass}">${statusText}</span>
+                </td>
+                <td class="actions">
+                    <button class="btn-review" onclick="reviewLOA(${claim.id})">
+                        <i class="bi bi-eye"></i> Review
+                    </button>
+                </td>
+            </tr>
+        `;
     });
     
-    // Load claims from server
-    async function loadClaims() {
-        try {
-            const response = await fetch("{% url 'get_all_claims' %}");
-            const data = await response.json();
-            
-            if (data.success) {
-                claimsData = data.claims;
-                updateStats(claimsData);
-                renderClaimsTable(claimsData);
-            } else {
-                showError('Failed to load claims');
+    container.innerHTML = tableHTML;
+}
+
+// Setup event listeners
+function setupEventListeners() {
+    // Tab filtering
+    const tabs = document.querySelectorAll('.status-tab');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', function() {
+            tabs.forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+            filterTable(this.dataset.status);
+        });
+    });
+}
+
+// Filter table based on status
+function filterTable(status) {
+    const rows = document.querySelectorAll('.claim-row');
+    rows.forEach(row => {
+        const rowStatus = row.dataset.status;
+        let showRow = false;
+        
+        if (status === 'all') showRow = true;
+        else if (status === 'pending') showRow = rowStatus === 'pending';
+        else if (status === 'approved') showRow = rowStatus === 'approved';
+        else if (status === 'rejected') showRow = rowStatus === 'rejected';
+        
+        row.style.display = showRow ? 'table-row' : 'none';
+    });
+}
+
+// Review LOA - Fetch claim data and show modal
+async function reviewLOA(claimId) {
+    currentClaimId = claimId;
+    
+    try {
+        const modal = document.getElementById('loaReviewModal');
+        const modalLoading = document.getElementById('modalLoading');
+        const modalContent = document.getElementById('modalContent');
+        
+        modal.style.display = 'flex';
+        modalLoading.style.display = 'block';
+        modalContent.style.display = 'none';
+        
+        // This would be your API endpoint to fetch claim details
+        const response = await fetch(`/adminside/get_claim_details/${claimId}/`);
+        
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            modalLoading.style.display = 'none';
+            modalContent.style.display = 'block';
+            populateLOAModal(data.claim);
+        } else {
+            throw new Error(data.message || 'Failed to load LOA data');
+        }
+    } catch (error) {
+        console.error('Error fetching LOA:', error);
+        
+        // For demo purposes, show sample data based on claim status
+        const claim = claimsData.find(c => c.id === claimId);
+        if (claim) {
+            modalLoading.style.display = 'none';
+            modalContent.style.display = 'block';
+            populateLOAModal(getSampleLOAData(claim.status));
+        } else {
+            document.getElementById('modalLoading').innerHTML = 
+                `<div style="text-align: center; padding: 40px; color: #ef4444;">
+                    <i class="bi bi-exclamation-triangle" style="font-size: 48px; margin-bottom: 16px;"></i>
+                    <h3>Error Loading Data</h3>
+                    <p>${error.message}</p>
+                    <button class="btn-review" onclick="closeLoaReviewModal()" style="margin-top: 16px;">
+                        Close
+                    </button>
+                </div>`;
+        }
+    }
+}
+
+// Format date for display
+function formatDate(dateString) {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+// Calculate valid until date (7 days from approval)
+function calculateValidUntil(approvalDate) {
+    if (!approvalDate) return '-';
+    const date = new Date(approvalDate);
+    date.setDate(date.getDate() + 7); // Add 7 days
+    return formatDate(date);
+}
+
+// Get sample LOA data (for demo purposes)
+function getSampleLOAData(status) {
+    const baseData = {
+        reference: 'LOA-001',
+        created_at: '2025-10-14T18:10:00',
+        status: status || 'pending',
+        user_name: 'Anna Garcia',
+        user_email: 'annagarcia@email.com',
+        service_type: 'Medical Consultation',
+        date_of_service: '2025-10-16T17:00:00',
+        facility_name: 'Makati Medical Center',
+        doctor_name: 'Dr. Maria Santos',
+        claim_reason: 'Annual physical examination',
+        diagnosis: 'Routine checkup',
+        face_verified: true,
+        verification_date: '2025-10-14T18:05:00',
+        reviewed_at: '2025-10-15T18:10:00',
+        approved_amount: '2,500.00',
+        rejection_reason: 'The requested service is not covered under your current plan.',
+        documents: [
+            {
+                name: "Doctor's Referral",
+                upload_date: '2025-10-14T18:00:00',
+                url: '#'
+            },
+            {
+                name: 'Medical Certificate',
+                upload_date: '2025-10-14T17:55:00',
+                url: '#'
             }
-        } catch (error) {
-            console.error('Error loading claims:', error);
-            showError('Error loading claims. Please try again.');
-        }
-    }
+        ]
+    };
     
-    // Update statistics
-    function updateStats(claims) {
-        const pending = claims.filter(c => c.status === 'pending').length;
-        const approved = claims.filter(c => c.status === 'approved').length;
-        const rejected = claims.filter(c => c.status === 'rejected').length;
-        const total = claims.length;
-        
-        document.getElementById('pendingCount').textContent = pending;
-        document.getElementById('approvedCount').textContent = approved;
-        document.getElementById('rejectedCount').textContent = rejected;
-        document.getElementById('totalCount').textContent = total;
-    }
+    return baseData;
+}
+
+// Populate LOA modal with data
+function populateLOAModal(loaData) {
+    // Set LOA ID and date
+    document.getElementById('loaIdText').textContent = loaData.reference;
+    document.getElementById('loaDateText').textContent = `Submitted ${formatDate(loaData.created_at)}`;
     
-    // Render claims table
-    function renderClaimsTable(claims) {
-        const container = document.getElementById('claimsTableContainer');
+    // Get current admin name (you might want to pass this from Django)
+    const adminName = '{{ request.user.get_full_name|default:request.user.username }}' || 'Christine Castro';
+    
+    // Set status badge and toggle sections
+    const statusBadge = document.getElementById('statusBadge');
+    const reviewStatusSection = document.getElementById('reviewStatusSection');
+    const reviewActionsSection = document.getElementById('reviewActionsSection');
+    
+    if (loaData.status === 'approved') {
+        // APPROVED STATE - Show Review Status, hide Review Actions
+        statusBadge.className = 'status-badge approved-status';
+        statusBadge.innerHTML = '<i class="bi bi-check-circle-fill"></i> Approved';
         
-        if (claims.length === 0) {
-            container.innerHTML = `
-                <div style="text-align: center; padding: 40px; color: #6b7280;">
-                    <i class="bi bi-inbox" style="font-size: 48px; margin-bottom: 16px;"></i>
-                    <h4>No Claims Found</h4>
-                    <p>There are no claims to display.</p>
-                </div>
-            `;
-            return;
-        }
+        reviewStatusSection.style.display = 'block';
+        reviewActionsSection.style.display = 'none';
         
-        const tableHTML = `
-            <table class="claims-table">
-                <thead>
-                    <tr>
-                        <th>Claim ID</th>
-                        <th>Client</th>
-                        <th>Service Type</th>
-                        <th>Facility</th>
-                        <th>Date of Service</th>
-                        <th>Amount</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${claims.map(claim => `
-                        <tr>
-                            <td><strong>${claim.reference}</strong></td>
-                            <td>
-                                <div>
-                                    <strong>${claim.user_name}</strong><br>
-                                    <small>${claim.user_email}</small>
-                                </div>
-                            </td>
-                            <td>${claim.service_type}</td>
-                            <td>${claim.facility_name}</td>
-                            <td>${claim.date_of_service}</td>
-                            <td>${claim.amount ? '₱' + claim.amount : '-'}</td>
-                            <td>
-                                <span class="badge badge-${claim.status}">
-                                    ${claim.status.charAt(0).toUpperCase() + claim.status.slice(1)}
-                                </span>
-                            </td>
-                            <td>
-                                <div class="action-buttons">
-                                    <button class="btn-view" onclick="viewClaim(${claim.id})">
-                                        <i class="bi bi-eye"></i> View
-                                    </button>
-                                    ${claim.status === 'pending' ? `
-                                        <button class="btn-approve" onclick="prepareApprove(${claim.id})">
-                                            <i class="bi bi-check"></i> Approve
-                                        </button>
-                                        <button class="btn-reject" onclick="prepareReject(${claim.id})">
-                                            <i class="bi bi-x"></i> Reject
-                                        </button>
-                                    ` : ''}
-                                    ${claim.status === 'approved' && claim.loa_pdf_url ? `
-                                        <button class="btn-pdf" onclick="viewLOAPDF('${claim.loa_pdf_url}')">
-                                            <i class="bi bi-file-pdf"></i> LOA PDF
-                                        </button>
-                                    ` : ''}
-                                </div>
-                            </td>
-                        </tr>
-                    `).join('')}
-                </tbody>
+        // Set approved review status content
+        const reviewStatusContent = document.getElementById('reviewStatusContent');
+        reviewStatusContent.innerHTML = `
+            <table class="review-status-table">
+                <tr>
+                    <td class="label">LOA Number:</td>
+                    <td class="value strong">${loaData.reference}</td>
+                </tr>
+                <tr>
+                    <td class="label">Reviewed By:</td>
+                    <td class="value">${adminName}</td>
+                </tr>
+                <tr>
+                    <td class="label">Reviewed At:</td>
+                    <td class="value">${formatDate(loaData.reviewed_at)}</td>
+                </tr>
+                <tr>
+                    <td class="label">Approved Amount:</td>
+                    <td class="value strong">₱${loaData.approved_amount || '2,500.00'}</td>
+                </tr>
+                <tr>
+                    <td class="label">Valid Until:</td>
+                    <td class="value">${calculateValidUntil(loaData.reviewed_at)}</td>
+                </tr>
             </table>
         `;
         
-        container.innerHTML = tableHTML;
-    }
-    
-    // Setup event listeners
-    function setupEventListeners() {
-        // Search functionality
-        document.getElementById('searchInput').addEventListener('input', function(e) {
-            const searchTerm = e.target.value.toLowerCase();
-            const filteredClaims = claimsData.filter(claim => 
-                claim.reference.toLowerCase().includes(searchTerm) ||
-                claim.user_name.toLowerCase().includes(searchTerm) ||
-                claim.user_email.toLowerCase().includes(searchTerm) ||
-                claim.facility_name.toLowerCase().includes(searchTerm) ||
-                claim.service_type.toLowerCase().includes(searchTerm)
-            );
-            renderClaimsTable(filteredClaims);
-        });
+    } else if (loaData.status === 'rejected') {
+        // REJECTED STATE - Show Review Status with rejection reason, hide Review Actions
+        statusBadge.className = 'status-badge rejected-status';
+        statusBadge.innerHTML = '<i class="bi bi-x-circle-fill"></i> Rejected';
         
-        // Approve form submission
-        document.getElementById('approveForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            await approveClaim();
-        });
+        reviewStatusSection.style.display = 'block';
+        reviewActionsSection.style.display = 'none';
         
-        // Reject form submission
-        document.getElementById('rejectForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            await rejectClaim();
-        });
-    }
-    
-    // View claim details
-    function viewClaim(claimId) {
-        currentClaimId = claimId;
-        const claim = claimsData.find(c => c.id === claimId);
-        
-        if (!claim) return;
-        
-        const modalContent = `
-            <div class="claim-details-grid">
-                <div class="detail-item">
-                    <span class="detail-label">Claim Reference</span>
-                    <span class="detail-value">${claim.reference}</span>
-                </div>
-                <div class="detail-item">
-                    <span class="detail-label">Client Name</span>
-                    <span class="detail-value">${claim.user_name}</span>
-                </div>
-                <div class="detail-item">
-                    <span class="detail-label">Client Email</span>
-                    <span class="detail-value">${claim.user_email}</span>
-                </div>
-                <div class="detail-item">
-                    <span class="detail-label">Service Type</span>
-                    <span class="detail-value">${claim.service_type}</span>
-                </div>
-                <div class="detail-item">
-                    <span class="detail-label">Date of Service</span>
-                    <span class="detail-value">${claim.date_of_service}</span>
-                </div>
-                <div class="detail-item">
-                    <span class="detail-label">Facility</span>
-                    <span class="detail-value">${claim.facility_name}</span>
-                </div>
-                <div class="detail-item">
-                    <span class="detail-label">Doctor</span>
-                    <span class="detail-value">${claim.doctor_name || 'Not specified'}</span>
-                </div>
-                <div class="detail-item">
-                    <span class="detail-label">Status</span>
-                    <span class="detail-value">
-                        <span class="badge badge-${claim.status}">
-                            ${claim.status.charAt(0).toUpperCase() + claim.status.slice(1)}
-                        </span>
-                    </span>
-                </div>
+        // Set rejected review status content
+        const reviewStatusContent = document.getElementById('reviewStatusContent');
+        reviewStatusContent.innerHTML = `
+            <table class="review-status-table">
+                <tr>
+                    <td class="label">Reviewed By:</td>
+                    <td class="value">${adminName}</td>
+                </tr>
+                <tr>
+                    <td class="label">Reviewed At:</td>
+                    <td class="value">${formatDate(loaData.reviewed_at)}</td>
+                </tr>
+                <tr>
+                    <td class="label">Valid Until:</td>
+                    <td class="value">${calculateValidUntil(loaData.reviewed_at)}</td>
+                </tr>
+            </table>
+            <div class="rejection-reason-box">
+                <p>${loaData.rejection_reason || 'The requested service is not covered under your current plan.'}</p>
             </div>
-            
-            <div class="form-group">
-                <span class="detail-label">Reason for Claim</span>
-                <p style="margin: 8px 0 0 0; color: #1f2937;">${claim.reason}</p>
-            </div>
-            
-            <div class="form-group">
-                <span class="detail-label">Diagnosis</span>
-                <p style="margin: 8px 0 0 0; color: #1f2937;">${claim.diagnosis}</p>
-            </div>
-            
-            ${claim.rejection_note ? `
-                <div style="background: #fee2e2; padding: 12px; border-radius: 6px; margin-top: 16px;">
-                    <span class="detail-label">Rejection Note</span>
-                    <p style="margin: 8px 0 0 0; color: #991b1b;">${claim.rejection_note}</p>
-                </div>
-            ` : ''}
-            
-            ${claim.amount ? `
-                <div style="background: #dcfce7; padding: 12px; border-radius: 6px; margin-top: 16px;">
-                    <span class="detail-label">Approved Amount</span>
-                    <p style="margin: 8px 0 0 0; color: #15803d; font-weight: 600;">₱${claim.amount}</p>
-                </div>
-            ` : ''}
         `;
         
-        document.getElementById('claimDetailsContent').innerHTML = modalContent;
-        document.getElementById('viewClaimModal').style.display = 'flex';
-    }
-    
-    // Prepare for approval
-    function prepareApprove(claimId) {
-        currentClaimId = claimId;
-        document.getElementById('approveClaimModal').style.display = 'flex';
-        document.getElementById('approvedAmount').focus();
-    }
-    
-    // Prepare for rejection
-    function prepareReject(claimId) {
-        currentClaimId = claimId;
-        document.getElementById('rejectClaimModal').style.display = 'flex';
-        document.getElementById('rejectionReason').focus();
-    }
-    
-    // Approve claim
-    async function approveClaim() {
-        const amount = document.getElementById('approvedAmount').value;
-        const notes = document.getElementById('approvalNotes').value;
+    } else {
+        // PENDING STATE - Show Review Actions
+        statusBadge.className = 'status-badge pending-status';
+        statusBadge.innerHTML = '<i class="bi bi-clock-fill"></i> Pending Review';
         
-        if (!amount || parseFloat(amount) <= 0) {
-            showError('Please enter a valid amount');
-            return;
-        }
-        
-        try {
-            const response = await fetch("{% url 'approve_claim' %}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': getCookie('csrftoken')
-                },
-                body: JSON.stringify({
-                    claim_id: currentClaimId,
-                    amount: amount,
-                    notes: notes
-                })
-            });
-            
-            const data = await response.json();
-            
-            if (data.success) {
-                closeApproveModal();
-                showSuccess('Claim approved successfully!');
-                loadClaims(); // Refresh the list
+        reviewStatusSection.style.display = 'none';
+        reviewActionsSection.style.display = 'block';
+    }
+    
+    // Set verification status
+    const verificationStatus = document.getElementById('faceVerificationStatus');
+    if (loaData.face_verified) {
+        verificationStatus.className = 'verification-value verified';
+        verificationStatus.innerHTML = '<i class="bi bi-check-circle-fill"></i> Verified';
+    } else {
+        verificationStatus.className = 'verification-value';
+        verificationStatus.innerHTML = '<i class="bi bi-x-circle-fill"></i> Not Verified';
+    }
+    
+    document.getElementById('verificationDate').textContent = formatDate(loaData.verification_date);
+    
+    // Set client information
+    document.getElementById('clientId').textContent = loaData.user_id ? `CLI-${loaData.user_id.toString().padStart(3, '0')}` : 'CLI-001';
+    document.getElementById('clientName').textContent = loaData.user_name;
+    document.getElementById('clientEmail').textContent = loaData.user_email;
+    
+    // Set service details
+    document.getElementById('serviceType').textContent = loaData.service_type;
+    document.getElementById('serviceDate').textContent = formatDate(loaData.date_of_service);
+    document.getElementById('facilityName').textContent = loaData.facility_name;
+    document.getElementById('doctorName').textContent = loaData.doctor_name || 'Not specified';
+    document.getElementById('claimReason').textContent = loaData.claim_reason;
+    document.getElementById('claimDiagnosis').textContent = loaData.diagnosis;
+    
+    // Set document information
+    const referralBtn = document.getElementById('viewReferralBtn');
+    const medicalCertBtn = document.getElementById('viewMedicalCertBtn');
+    
+    if (loaData.documents && loaData.documents[0]) {
+        document.getElementById('referralUploadDate').textContent = `Uploaded ${formatDate(loaData.documents[0].upload_date)}`;
+        referralBtn.disabled = false;
+        referralBtn.onclick = () => {
+            if (loaData.documents[0].url !== '#') {
+                window.open(loaData.documents[0].url, '_blank');
             } else {
-                showError(data.message || 'Failed to approve claim');
+                alert('Document preview would open here');
             }
-        } catch (error) {
-            console.error('Error approving claim:', error);
-            showError('Error approving claim');
-        }
+        };
+    } else {
+        document.getElementById('referralUploadDate').textContent = 'Not uploaded';
+        referralBtn.disabled = true;
     }
     
-    // Reject claim
-    async function rejectClaim() {
-        const reason = document.getElementById('rejectionReason').value;
-        
-        if (!reason.trim()) {
-            showError('Please enter a rejection reason');
-            return;
-        }
-        
-        try {
-            const response = await fetch("{% url 'reject_claim' %}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': getCookie('csrftoken')
-                },
-                body: JSON.stringify({
-                    claim_id: currentClaimId,
-                    reason: reason
-                })
-            });
-            
-            const data = await response.json();
-            
-            if (data.success) {
-                closeRejectModal();
-                showSuccess('Claim rejected successfully!');
-                loadClaims(); // Refresh the list
+    if (loaData.documents && loaData.documents[1]) {
+        document.getElementById('medicalCertUploadDate').textContent = `Uploaded ${formatDate(loaData.documents[1].upload_date)}`;
+        medicalCertBtn.disabled = false;
+        medicalCertBtn.onclick = () => {
+            if (loaData.documents[1].url !== '#') {
+                window.open(loaData.documents[1].url, '_blank');
             } else {
-                showError(data.message || 'Failed to reject claim');
+                alert('Document preview would open here');
             }
-        } catch (error) {
-            console.error('Error rejecting claim:', error);
-            showError('Error rejecting claim');
+        };
+    } else {
+        document.getElementById('medicalCertUploadDate').textContent = 'Not uploaded';
+        medicalCertBtn.disabled = true;
+    }
+}
+
+// Close LOA review modal
+function closeLoaReviewModal() {
+    document.getElementById('loaReviewModal').style.display = 'none';
+    currentClaimId = null;
+    
+    document.getElementById('modalLoading').style.display = 'block';
+    document.getElementById('modalContent').style.display = 'none';
+    document.getElementById('modalLoading').innerHTML = 'Loading LOA details...';
+}
+
+// Show reject LOA modal
+function showRejectLoaModal() {
+    document.getElementById('rejectLoaModal').style.display = 'flex';
+    document.getElementById('rejectLoaMessage').focus();
+}
+
+// Close reject LOA modal
+function closeRejectLoaModal() {
+    document.getElementById('rejectLoaModal').style.display = 'none';
+    document.getElementById('rejectLoaMessage').value = '';
+}
+
+// Show approve LOA modal
+function approveLOA() {
+    document.getElementById('approveLoaModal').style.display = 'flex';
+    document.getElementById('approvedAmount').focus();
+}
+
+// Close approve LOA modal
+function closeApproveLoaModal() {
+    document.getElementById('approveLoaModal').style.display = 'none';
+    document.getElementById('approvedAmount').value = '';
+    document.getElementById('approvalNotes').value = '';
+}
+
+// Submit LOA approval
+async function submitLoaApproval() {
+    const amount = document.getElementById('approvedAmount').value.trim();
+    const notes = document.getElementById('approvalNotes').value.trim();
+    
+    if (!amount) {
+        alert('Please enter an approved amount.');
+        return;
+    }
+    
+    if (parseFloat(amount) <= 0) {
+        alert('Please enter a valid amount.');
+        return;
+    }
+    
+    try {
+        // This would be your API endpoint to approve LOA
+        const response = await fetch('/adminside/approve_loa/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                claim_id: currentClaimId,
+                amount: amount,
+                notes: notes
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert('LOA approved successfully!');
+            closeApproveLoaModal();
+            closeLoaReviewModal();
+            loadClaims(); // Refresh the list
+        } else {
+            alert('Failed to approve LOA: ' + data.message);
         }
+    } catch (error) {
+        console.error('Error approving LOA:', error);
+        alert('Error approving LOA');
+    }
+}
+
+// Submit LOA rejection
+async function submitLoaRejection() {
+    const reason = document.getElementById('rejectLoaMessage').value.trim();
+    
+    if (!reason) {
+        alert('Please provide a reason for rejection.');
+        return;
     }
     
-    // Generate LOA PDF
-    function generatePDF() {
-        const claim = claimsData.find(c => c.id === currentClaimId);
+    try {
+        // This would be your API endpoint to reject LOA
+        const response = await fetch('/adminside/reject_loa/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                claim_id: currentClaimId,
+                reason: reason
+            })
+        });
         
-        if (!claim) return;
+        const data = await response.json();
         
-        // Create PDF using jsPDF
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF();
-        
-        // Add logo or header
-        doc.setFontSize(20);
-        doc.setFont(undefined, 'bold');
-        doc.text('LETTER OF AUTHORIZATION (LOA)', 105, 20, { align: 'center' });
-        
-        doc.setFontSize(10);
-        doc.setFont(undefined, 'normal');
-        doc.text('Health Insurance Authorization Document', 105, 28, { align: 'center' });
-        
-        // Add line separator
-        doc.setLineWidth(0.5);
-        doc.line(20, 35, 190, 35);
-        
-        // LOA Information
-        doc.setFontSize(12);
-        doc.setFont(undefined, 'bold');
-        doc.text('LOA INFORMATION', 20, 45);
-        
-        doc.setFontSize(10);
-        doc.setFont(undefined, 'normal');
-        doc.text(`LOA Number: ${claim.reference}`, 20, 55);
-        doc.text(`Issue Date: ${new Date().toLocaleDateString()}`, 20, 62);
-        doc.text(`Status: APPROVED`, 20, 69);
-        
-        // Client Information
-        doc.setFontSize(12);
-        doc.setFont(undefined, 'bold');
-        doc.text('CLIENT INFORMATION', 20, 82);
-        
-        doc.setFontSize(10);
-        doc.setFont(undefined, 'normal');
-        doc.text(`Client Name: ${claim.user_name}`, 20, 90);
-        doc.text(`Email: ${claim.user_email}`, 20, 97);
-        
-        // Service Details
-        doc.setFontSize(12);
-        doc.setFont(undefined, 'bold');
-        doc.text('SERVICE DETAILS', 20, 110);
-        
-        doc.setFontSize(10);
-        doc.setFont(undefined, 'normal');
-        doc.text(`Service Type: ${claim.service_type}`, 20, 118);
-        doc.text(`Facility: ${claim.facility_name}`, 20, 125);
-        doc.text(`Date of Service: ${claim.date_of_service}`, 20, 132);
-        doc.text(`Doctor: ${claim.doctor_name || 'Not specified'}`, 20, 139);
-        
-        // Authorization Details
-        doc.setFontSize(12);
-        doc.setFont(undefined, 'bold');
-        doc.text('AUTHORIZATION DETAILS', 20, 152);
-        
-        doc.setFontSize(10);
-        doc.setFont(undefined, 'normal');
-        doc.text(`Approved Amount: ₱${claim.amount || '0.00'}`, 20, 160);
-        doc.text(`Approval Date: ${new Date().toLocaleDateString()}`, 20, 167);
-        
-        // Add diagnosis if available
-        if (claim.diagnosis) {
-            doc.setFontSize(12);
-            doc.setFont(undefined, 'bold');
-            doc.text('DIAGNOSIS', 20, 180);
-            
-            doc.setFontSize(10);
-            doc.setFont(undefined, 'normal');
-            const splitDiagnosis = doc.splitTextToSize(claim.diagnosis, 170);
-            doc.text(splitDiagnosis, 20, 188);
+        if (data.success) {
+            alert('LOA rejected successfully!');
+            closeRejectLoaModal();
+            closeLoaReviewModal();
+            loadClaims(); // Refresh the list
+        } else {
+            alert('Failed to reject LOA: ' + data.message);
         }
-        
-        // Footer
-        doc.setFontSize(8);
-        doc.setFont(undefined, 'italic');
-        doc.text('This LOA is valid for 30 days from the date of issue.', 105, 270, { align: 'center' });
-        doc.text('Please present this document at the healthcare facility.', 105, 275, { align: 'center' });
-        
-        // Save the PDF
-        doc.save(`LOA_${claim.reference}.pdf`);
-        
-        // Show success message
-        showSuccess('LOA PDF generated successfully!');
+    } catch (error) {
+        console.error('Error rejecting LOA:', error);
+        alert('Error rejecting LOA');
     }
-    
-    // View LOA PDF
-    function viewLOAPDF(pdfUrl) {
-        window.open(pdfUrl, '_blank');
-    }
-    
-    // Close modals
-    function closeViewModal() {
-        document.getElementById('viewClaimModal').style.display = 'none';
-        currentClaimId = null;
-    }
-    
-    function closeApproveModal() {
-        document.getElementById('approveClaimModal').style.display = 'none';
-        document.getElementById('approveForm').reset();
-        currentClaimId = null;
-    }
-    
-    function closeRejectModal() {
-        document.getElementById('rejectClaimModal').style.display = 'none';
-        document.getElementById('rejectForm').reset();
-        currentClaimId = null;
-    }
-    
-    // Helper functions
-    function showSuccess(message) {
-        alert('Success: ' + message);
-    }
-    
-    function showError(message) {
-        alert('Error: ' + message);
-    }
-    
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
+}
+
+// Helper function to get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
             }
         }
-        return cookieValue;
     }
-    
-    // Show approve modal from view modal
-    function showApproveModal() {
-        closeViewModal();
-        setTimeout(() => prepareApprove(currentClaimId), 300);
-    }
-    
-    // Show reject modal from view modal
-    function showRejectModal() {
-        closeViewModal();
-        setTimeout(() => prepareReject(currentClaimId), 300);
-    }
+    return cookieValue;
+}
+
+// Helper functions for notifications
+function showSuccess(message) {
+    // You can implement a toast notification system here
+    alert('Success: ' + message);
+}
+
+function showError(message) {
+    alert('Error: ' + message);
+}
 </script>
+
+<!-- Add Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
 {% endblock %}
+
+
+
+# Client\models.py
+from django.db import models
+from django.contrib.auth.models import User
+import random
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from django.core.validators import MinValueValidator, MaxValueValidator
+from datetime import date, datetime, timedelta
+
+class EmailVerification(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    code = models.CharField(max_length=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_verified = models.BooleanField(default=False)
+
+    @staticmethod
+    def generate_code():
+        return str(random.randint(100000, 999999))
+
+    def __str__(self):
+        return f"{self.user.username} - {self.code}"
+
+
+class UserProfile(models.Model):
+    # Gender Choices
+    GENDER_CHOICES = [
+        ('Male', 'Male'),
+        ('Female', 'Female'),
+        ('Other', 'Other'),
+    ]
+    
+    # Civil Status Choices
+    CIVIL_STATUS_CHOICES = [
+        ('Single', 'Single'),
+        ('Married', 'Married'),
+        ('Divorced', 'Divorced'),
+        ('Widowed', 'Widowed'),
+    ]
+    
+    # Province Choices (add more as needed)
+    PROVINCE_CHOICES = [
+        ('Cebu', 'Cebu'),
+        ('Metro Manila', 'Metro Manila'),
+        ('Davao del Sur', 'Davao del Sur'),
+        # Add other provinces here
+    ]
+    
+    # Relationship Choices for Beneficiary
+    RELATIONSHIP_CHOICES = [
+        ('Spouse', 'Spouse'),
+        ('Child', 'Child'),
+        ('Parent', 'Parent'),
+        ('Sibling', 'Sibling'),
+        ('Other', 'Other'),
+    ]
+    
+    # Smoking Habits Choices
+    SMOKING_CHOICES = [
+        ('never', 'Never smoked'),
+        ('former', 'Former smoker'),
+        ('current', 'Current smoker'),
+    ]
+    
+    # Alcohol Consumption Choices
+    ALCOHOL_CHOICES = [
+        ('never', 'Never drink'),
+        ('occasionally', 'Occasionally (1-2 times/month)'),
+        ('moderately', 'Moderately (1-2 times/week)'),
+        ('frequently', 'Frequently (3-4 times/week)'),
+    ]
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    
+    # Personal Information (from HTML form)
+    date_of_birth = models.DateField(null=True, blank=True)
+    gender = models.CharField(max_length=10, choices=GENDER_CHOICES, blank=True)
+    civil_status = models.CharField(max_length=10, choices=CIVIL_STATUS_CHOICES, blank=True)
+    nationality = models.CharField(max_length=100, default='Filipino', blank=True)
+    
+    # Address Information
+    street_address = models.CharField(max_length=255, blank=True)
+    barangay = models.CharField(max_length=100, blank=True)
+    city_municipality = models.CharField(max_length=100, blank=True)
+    province = models.CharField(max_length=100, choices=PROVINCE_CHOICES, blank=True)
+    zip_code = models.CharField(max_length=10, blank=True)
+    
+    # Occupation
+    occupation = models.CharField(max_length=100, blank=True)
+    
+    # Health Information
+    pre_existing_conditions = models.JSONField(default=list, blank=True)  # Store list of conditions
+    other_condition = models.CharField(max_length=255, blank=True)  # For "Other" condition
+    allergies = models.TextField(blank=True)
+    current_medications = models.TextField(blank=True)
+    family_medical_history = models.TextField(blank=True)
+    smoking_habits = models.CharField(max_length=10, choices=SMOKING_CHOICES, blank=True)
+    alcohol_consumption = models.CharField(max_length=20, choices=ALCOHOL_CHOICES, blank=True)
+    
+    # Beneficiary Information
+    beneficiary_name = models.CharField(max_length=255, blank=True)
+    beneficiary_relationship = models.CharField(max_length=20, choices=RELATIONSHIP_CHOICES, blank=True)
+    beneficiary_contact = models.CharField(max_length=20, blank=True)
+    
+    # Document Information
+    government_id_file = models.FileField(upload_to='documents/government_ids/', null=True, blank=True)
+    selfie_with_id_file = models.FileField(upload_to='documents/selfies_with_id/', null=True, blank=True)
+    document_upload_date = models.DateTimeField(null=True, blank=True)
+    
+    # Profile Completion Tracking
+    profile_completion_percentage = models.IntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)]
+    )
+    
+    # Profile Status
+    is_profile_complete = models.BooleanField(default=False)
+    submitted_for_approval = models.BooleanField(default=False)
+    approval_status = models.CharField(
+        max_length=20,
+        choices=[
+            ('pending', 'Pending'),
+            ('approved', 'Approved'),
+            ('rejected', 'Rejected'),
+        ],
+        default='pending'
+    )
+    
+    # Metadata
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    # Face recognition
+    face_embedding = models.JSONField(null=True, blank=True)
+
+    def __str__(self):
+        return self.user.username
+    
+    def has_face_recognition(self):
+        """Check if user has face recognition set up"""
+        return self.face_embedding is not None and len(self.face_embedding) == 128
+    
+    def calculate_age(self):
+        """Calculate age from date of birth"""
+        if self.date_of_birth:
+            today = date.today()
+            return today.year - self.date_of_birth.year - ((today.month, today.day) < (self.date_of_birth.month, self.date_of_birth.day))
+        return None
+    
+    def update_completion_percentage(self):
+        """Calculate and update profile completion percentage"""
+        total_fields = 0
+        filled_fields = 0
+        
+        # Personal Information (7 fields)
+        personal_fields = [
+            self.date_of_birth,
+            self.gender,
+            self.civil_status,
+            self.nationality,
+            self.occupation,
+        ]
+        
+        # Address fields (5 fields)
+        address_fields = [
+            self.street_address,
+            self.barangay,
+            self.city_municipality,
+            self.province,
+            self.zip_code,
+        ]
+        
+        # Health Information (6 fields)
+        health_fields = [
+            self.allergies,
+            self.current_medications,
+            self.family_medical_history,
+            self.smoking_habits,
+            self.alcohol_consumption,
+        ]
+        # Check if pre-existing conditions exist
+        health_fields.append(len(self.pre_existing_conditions) > 0 or bool(self.other_condition))
+        
+        # Beneficiary Information (3 fields)
+        beneficiary_fields = [
+            self.beneficiary_name,
+            self.beneficiary_relationship,
+            self.beneficiary_contact,
+        ]
+        
+        # Documents (2 fields)
+        document_fields = [
+            self.government_id_file,
+            self.selfie_with_id_file,
+        ]
+        
+        # Count all fields
+        all_fields = personal_fields + address_fields + health_fields + beneficiary_fields + document_fields
+        total_fields = len(all_fields)
+        
+        # Count filled fields
+        for field in all_fields:
+            if isinstance(field, bool):
+                if field:
+                    filled_fields += 1
+            elif field:  # For non-boolean fields
+                filled_fields += 1
+        
+        # Calculate percentage
+        if total_fields > 0:
+            self.profile_completion_percentage = int((filled_fields / total_fields) * 100)
+        
+        # Update is_profile_complete
+        self.is_profile_complete = self.profile_completion_percentage >= 80
+        
+        self.save()
+    
+    class Meta:
+        ordering = ['-updated_at']
+
+
+@receiver(post_save, sender=User)
+def create_user_profile(sender, instance, created, **kwargs):
+    if created:
+        UserProfile.objects.get_or_create(user=instance)
+
+
+@receiver(post_save, sender=User)
+def save_user_profile(sender, instance, **kwargs):
+    try:
+        instance.userprofile.save()
+    except UserProfile.DoesNotExist:
+        UserProfile.objects.create(user=instance)
+
+from django.db import models
+
+class InsurancePlan(models.Model):
+    # Plan Identification
+    name = models.CharField(max_length=100)                  # e.g., "Basic Health Care"
+    description = models.TextField(blank=True)              # e.g., "Essential health coverage for individuals"
+    badge = models.CharField(max_length=50, blank=True)     # e.g., "Popular", "Best Value", "Family"
+    featured = models.BooleanField(default=False)           # True for "Premium Plan" in HTML
+
+    # Pricing
+    price = models.DecimalField(max_digits=10, decimal_places=2)  # e.g., 1200.00
+    period = models.CharField(max_length=20, default='monthly')   # e.g., "monthly"
+
+    # Coverage
+    maximum_coverage = models.DecimalField(max_digits=15, decimal_places=2)  # e.g., 250000.00
+
+    # Benefits (stored as JSON for flexibility)
+    benefits = models.JSONField(default=list, blank=True)  # e.g., ["Outpatient consultations", "Basic laboratory tests"]
+
+    # Optional: Extra benefit count label for "more benefits"
+    extra_benefit_count = models.IntegerField(default=0)  # e.g., 2 for "+2 more benefits"
+
+    def __str__(self):
+        return self.name
+
+class InsurancePlanUser(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='user_plans')
+    insurance_plan = models.ForeignKey(InsurancePlan, on_delete=models.CASCADE, related_name='plan_users')
+    date_added = models.DateTimeField(auto_now_add=True)  # automatically set when row is created
+
+    class Meta:
+        ordering = ['-date_added']  # newest first for easy retrieval of current plan
+
+    def __str__(self):
+        return f"{self.user.username} - {self.insurance_plan.name}"
+    
+class Claim(models.Model):
+    # Relationships
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='claims')
+    insurance_plan = models.ForeignKey(InsurancePlan, on_delete=models.CASCADE, related_name='claims')
+    approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='approved_claims')
+    
+    # Claim Details
+    service_type = models.CharField(max_length=50)
+    date_of_service = models.DateField()
+    facility_name = models.CharField(max_length=255)
+    doctor_name = models.CharField(max_length=255, null=True, blank=True)
+    reason = models.TextField()
+    diagnosis = models.TextField()
+    
+    # Supporting Document
+    loa_file = models.FileField(upload_to='claims/loa_files/', null=True, blank=True)
+    
+    # Claim Status
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    rejection_note = models.TextField(null=True, blank=True)  # Reason for rejection
+    
+    # Face recognition verification
+    is_verified = models.BooleanField(default=True)
+
+    # Timeline
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-submitted_at']
+
+    def __str__(self):
+        return f"Claim #{self.id} - {self.user.username} - {self.service_type}"

@@ -10,7 +10,23 @@
     <link rel="icon" type="image/png" href="{% static 'AdminSide/images/logo_icon.png' %}">
 
     <style>
-        /* Global Styles */
+        /* ===================================
+           ROOT VARIABLES & RESET
+           =================================== */
+        :root {
+            --primary-blue: #2563eb;
+            --primary-blue-light: #3b82f6;
+            --primary-blue-dark: #1d4ed8;
+            --light-blue: #eff6ff;
+            --sidebar-bg: #ffffff;
+            --text-dark: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -18,563 +34,281 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #e0f2fe 0%, #ffffff 50%, #fae8ff 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
-            position: relative;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8f9fa;
+            color: var(--text-dark);
+            line-height: 1.6;
         }
 
-        /* Animated Background Particles */
-        .bg-particles {
+        /* ===================================
+           SIDEBAR STYLES
+           =================================== */
+        .sidebar {
+            height: 100vh;
+            background: var(--sidebar-bg);
             position: fixed;
-            top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 0;
+            top: 0;
+            width: 280px;
+            border-right: 1px solid var(--border-color);
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 20px rgba(37, 99, 235, 0.05);
             overflow: hidden;
         }
 
-        .particle {
-            position: absolute;
-            width: 400px;
-            height: 400px;
-            border-radius: 50%;
-            mix-blend-mode: multiply;
-            filter: blur(60px);
-            opacity: 0.2;
-        }
+        .sidebar.minimized { width: 85px; }
+        .sidebar.minimized .nav-item span { opacity: 0; width: 0; }
+        .sidebar.minimized .sidebar-title,
+        .sidebar.minimized .sidebar-subtitle { display: none; }
+        .sidebar.minimized .nav-item { justify-content: center; padding: 16px; }
+        .sidebar.minimized .nav-icon { margin: 0; }
 
-        .particle-1 {
-            background: #93c5fd;
-            top: -50px;
-            left: -50px;
-            animation: float 20s infinite ease-in-out;
-        }
-
-        .particle-2 {
-            background: #c084fc;
-            top: -50px;
-            right: -50px;
-            animation: float 25s infinite ease-in-out 2s;
-        }
-
-        .particle-3 {
-            background: #f9a8d4;
-            bottom: -50px;
-            left: 100px;
-            animation: float 22s infinite ease-in-out 4s;
-        }
-
-        @keyframes float {
-            0%, 100% {
-                transform: translate(0, 0) scale(1);
-            }
-            25% {
-                transform: translate(30px, -50px) scale(1.1);
-            }
-            50% {
-                transform: translate(-30px, 30px) scale(0.9);
-            }
-            75% {
-                transform: translate(50px, 40px) scale(1.05);
-            }
-        }
-
-        /* Sidebar Styles */
-        .sidebar {
-            width: 280px;
-            background: #ffffff;
-            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.1);
-            min-height: 100vh;
-            position: relative;
-            z-index: 10;
-            transition: all 0.3s ease;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .sidebar.collapsed {
-            width: 80px;
-        }
-
-        .sidebar.collapsed .sidebar-title {
-            display: none;
-        }
-
-        .sidebar.collapsed .sidebar-subtitle,
-        .sidebar.collapsed .nav-text,
-        .sidebar.collapsed .user-info {
-            display: none;
-        }
-
-        .sidebar.collapsed .nav-link,
-        .sidebar.collapsed .btn-logout {
-            justify-content: center;
-            padding: 12px;
-        }
-
-        .sidebar-content {
-            flex: 1;
-        }
-
+        /* Sidebar Header */
         .sidebar-header {
-            border-bottom: 1px solid #e5e7eb;
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
             text-align: center;
-        }
-
-        .sidebar-logo-icon {
-            max-width: 50px;
-            height: auto;
-            margin: 0 auto 12px;
-            display: none;
-            margin-left: -.2cm;
-        }
-
-        .sidebar.collapsed .sidebar-logo-icon {
-            display: block;
-        }
-
-        .sidebar.collapsed .sidebar-title,
-        .sidebar.collapsed .sidebar-subtitle {
-            display: none;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.03) 0%, rgba(59, 130, 246, 0.05) 100%);
         }
 
         .sidebar-title {
-            font-size: 18px;
+            font-size: 20px;
             font-weight: 700;
-            color: #1f2937;
+            color: var(--text-dark);
             margin-bottom: 4px;
-            transition: all 0.3s ease;
+            letter-spacing: -0.3px;
         }
 
         .sidebar-subtitle {
-            font-size: 13px;
-            color: #6b7280;
+            font-size: 14px;
+            color: var(--text-muted);
             margin: 0;
-        }
-
-        .sidebar-nav {
-            padding-top: 16px;
-            padding-bottom: 16px;
-        }
-
-        .nav-link {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px 16px;
-            color: #6b7280;
-            text-decoration: none;
-            border-radius: 10px;
-            margin-bottom: 8px;
-            transition: all 0.3s ease;
-            font-size: 15px;
-        }
-
-        .nav-link:hover {
-            background: #f3f4f6;
-            color: #1f2937;
-        }
-
-        .nav-link.active {
-            background: #eff6ff;
-            color: #2563eb;
-            font-weight: 600;
-        }
-
-        .nav-link i {
-            font-size: 20px;
-        }
-
-        /* Sidebar Footer */
-        .sidebar-footer {
-            border-top: 1px solid #e5e7eb;
-            padding: 16px;
-        }
-
-        .user-profile {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 12px;
-        }
-
-        .user-avatar {
-            width: 42px;
-            height: 42px;
-            background: linear-gradient(135deg, #60a5fa 0%, #a855f7 100%);
-            border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: white;
-            font-weight: 700;
-            font-size: 14px;
-            flex-shrink: 0;
+            gap: 8px;
         }
 
-        .user-info {
+        .sidebar-subtitle-logo {
+            width: 16px;
+            height: 16px;
+        }
+
+        .sidebar-subtitle-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* Navigation Menu */
+        .nav-menu {
+            padding: 32px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
             flex: 1;
-            overflow: hidden;
         }
 
-        .user-name {
-            font-size: 14px;
-            font-weight: 600;
-            color: #1f2937;
-            margin: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .user-email {
-            font-size: 11px;
-            color: #6b7280;
-            margin: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .btn-logout {
+        .nav-item {
+            padding: 14px 18px;
             display: flex;
             align-items: center;
-            gap: 8px;
-            width: 100%;
-            padding: 10px 16px;
-            background: transparent;
-            border: none;
-            color: #dc2626;
-            border-radius: 10px;
+            gap: 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             font-size: 15px;
             font-weight: 500;
-            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 0;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-blue-light), transparent);
+            opacity: 0;
+            transition: all 0.4s ease;
+            z-index: 0;
+        }
+
+        .nav-icon {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            background: transparent;
             transition: all 0.3s ease;
-        }
-
-        .btn-logout:hover {
-            background: #fef2f2;
-        }
-
-        .btn-logout i {
-            font-size: 20px;
-        }
-
-        /* Main Content */
-        .main-content {
-            padding: 32px;
             position: relative;
             z-index: 1;
         }
 
-        .dashboard-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 32px;
+        .nav-icon i { font-size: 22px; }
+        .nav-item span { white-space: nowrap; transition: all 0.3s ease; position: relative; z-index: 1; }
+
+        .nav-item:hover {
+            background: linear-gradient(135deg, var(--light-blue) 0%, rgba(239, 246, 255, 0.5) 100%);
+            color: var(--primary-blue);
+            transform: translateX(4px);
         }
 
-        .btn-menu {
-            background: white;
-            border: none;
-            width: 44px;
-            height: 44px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        .nav-item:hover::before { width: 100%; opacity: 0.3; }
+        .nav-item:hover .nav-icon { background: rgba(37, 99, 235, 0.1); transform: scale(1.05); }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--light-blue) 0%, #dbeafe 100%);
+            color: var(--primary-blue);
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
         }
 
-        .btn-menu:hover {
-            background: #f9fafb;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 28px;
+            background: var(--primary-blue);
+            border-radius: 4px 0 0 4px;
         }
 
-        .btn-menu i {
-            font-size: 24px;
-            color: #4b5563;
-        }
+        .nav-item.active .nav-icon { background: rgba(37, 99, 235, 0.15); }
 
-        .dashboard-title {
-            font-size: 32px;
-            font-weight: 700;
-            color: #1f2937;
-        }
-
-        .logo img {
-            height: 40px;
-        }
-
-        /* Stats Cards */
-        .stat-card {
-            background: white;
-            border-radius: 16px;
-            padding: 24px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-            transition: all 0.3s ease;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-        }
-
-        .stat-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 16px;
-        }
-
-        .stat-header h3 {
-            font-size: 15px;
-            color: #6b7280;
-            font-weight: 500;
-            margin: 0;
-        }
-
-        .stat-header i {
-            font-size: 20px;
-            color: #9ca3af;
-        }
-
-        .stat-number {
-            font-size: 36px;
-            font-weight: 700;
-            color: #1f2937;
-            margin: 0 0 8px 0;
-        }
-
-        .stat-description {
-            font-size: 13px;
-            color: #6b7280;
-            margin: 0;
-        }
-
-        /* Activity Cards */
-        .activity-card {
-            background: white;
-            border-radius: 16px;
-            padding: 24px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-            height: 100%;
-        }
-
-        .activity-header {
-            margin-bottom: 20px;
-        }
-
-        .activity-header h3 {
-            font-size: 20px;
-            font-weight: 700;
-            color: #1f2937;
-            margin: 0 0 4px 0;
-        }
-
-        .activity-header p {
-            font-size: 13px;
-            color: #6b7280;
-            margin: 0;
-        }
-
-        .activity-list {
+        /* ===================================
+           MAIN CONTENT LAYOUT
+           =================================== */
+        .main-content {
+            margin-left: 280px;
+            min-height: 100vh;
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             display: flex;
             flex-direction: column;
-            gap: 12px;
         }
 
-        .activity-item {
+        .main-content.expanded { margin-left: 85px; }
+
+        /* Top Header Bar */
+        .top-header-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: white;
+            padding: 20px 36px;
+            border-bottom: 1px solid var(--border-color);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 16px;
-            background: #f9fafb;
-            border-radius: 12px;
-            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 16px rgba(37, 99, 235, 0.04);
+            height: 84px;
         }
 
-        .activity-item:hover {
-            background: #f3f4f6;
-        }
-
-        .activity-icon {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
+        /* Top Right Logo */
+        .top-right-logo {
             display: flex;
             align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 20px;
+            gap: 12px;
+            margin-left: auto;
         }
 
-        .activity-icon.bg-primary {
-            background: #dbeafe;
-            color: #2563eb;
+        .logo-text-img {
+            height: 36px;
         }
 
-        .activity-icon.bg-purple {
-            background: #f3e8ff;
-            color: #9333ea;
+        .logo-text-img img {
+            height: 100%;
+            object-fit: contain;
         }
 
-        .activity-icon.bg-info {
-            background: #e0f2fe;
-            color: #0284c7;
+        .logo-icon-small {
+            width: 44px;
+            height: 44px;
         }
 
-        .activity-icon.bg-success {
-            background: #dcfce7;
-            color: #16a34a;
+        .logo-icon-small img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
         }
 
-        .activity-name {
-            font-size: 15px;
-            font-weight: 600;
-            color: #1f2937;
-            margin: 0;
+        /* Content Area */
+        .content-area {
+            padding: 44px 36px;
+            flex: 1;
         }
 
-        .activity-time {
-            font-size: 12px;
-            color: #6b7280;
-            margin: 0;
-        }
-
-        /* Badges */
-        .badge-pending {
-            display: inline-block;
-            padding: 6px 14px;
-            background: #fef3c7;
-            color: #92400e;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .badge-info {
-            display: inline-block;
-            padding: 6px 14px;
-            background: #dbeafe;
-            color: #1e40af;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .badge-approved {
-            display: inline-block;
-            padding: 6px 14px;
-            background: #dcfce7;
-            color: #15803d;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        /* Responsive */
-        @media (max-width: 992px) {
-            .sidebar {
-                position: fixed;
-                left: -280px;
-                z-index: 1000;
-            }
-
-            .sidebar.show {
-                left: 0;
-            }
-
-            .main-content {
-                margin-left: 0;
-            }
-        }
-
-        @media (max-width: 768px) {
-            .main-content {
-                padding: 20px;
-            }
-
-            .dashboard-title {
-                font-size: 24px;
-            }
-
-            .stat-number {
-                font-size: 28px;
-            }
-        }
+       
     </style>
 </head>
 <body>
-    <!-- Animated Background -->
-    <div class="bg-particles">
-        <div class="particle particle-1"></div>
-        <div class="particle particle-2"></div>
-        <div class="particle particle-3"></div>
-    </div>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h1 class="sidebar-title">Health Insurance Admin</h1>
+            <p class="sidebar-subtitle">
+                <span class="sidebar-subtitle-logo">
+                    <img src="{% static 'AdminSide/images/logo_icon.png' %}" alt="Medisure Logo">
+                </span>
+                Management Portal
+            </p>
+        </div>
 
-    <div class="d-flex">
-        <!-- Sidebar -->
-        <aside id="sidebar" class="sidebar">
-            <div class="sidebar-content">
-                <div class="sidebar-header p-4">
-                    <img src="{% static 'AdminSide/images/logo_icon.png' %}" alt="Medisure Logo" class="sidebar-logo-icon">
-                    <h1 class="sidebar-title">Health Insurance Admin</h1>
-                    <p class="sidebar-subtitle">Management Portal</p>
+        <nav class="nav-menu">
+            <a href="{% url 'adminside_dashboard' %}" class="nav-item {% if active_page == 'adminside_dashboard' %}active{% endif %}" data-page="dashboard">
+                <div class="nav-icon">
+                    <i class="bi bi-bar-chart-fill"></i>
                 </div>
-
-                <nav class="sidebar-nav px-3">
-                    <a href="{% url 'adminside_dashboard' %}" class="nav-link nav-item {% if active_page == 'adminside_dashboard' %}active{% endif %}">
-                        <i class="bi bi-bar-chart-fill"></i>
-                        <span class="nav-text">Dashboard</span>
-                    </a>
-                    <a href="{% url 'adminside_claims' %}" class="nav-link nav-item {% if active_page == 'adminside_claims' %}active{% endif %}">
-                        <i class="bi bi-file-text"></i>
-                        <span class="nav-text">Claim Processing</span>
-                    </a>
-                    <a href="{% url 'adminside_usermanage' %}" class="nav-link nav-item {% if active_page == 'adminside_usermanage' %}active{% endif %}">
-                        <i class="bi bi-people"></i>
-                        <span class="nav-text">User Management</span>
-                    </a>
-                    <a href="{% url 'adminside_plans' %}" class="nav-link nav-item {% if active_page == 'adminside_plans' %}active{% endif %}">
-                        <i class="bi bi-clipboard-check"></i>
-                        <span class="nav-text">Plan Management</span>
-                    </a>
-                    <a href="{% url 'adminside_payment' %}" class="nav-link nav-item {% if active_page == 'adminside_payment' %}active{% endif %}">
-                        <i class="bi bi-currency-dollar"></i>
-                        <span class="nav-text">Payment & Finance</span>
-                    </a>
-                    <a href="{% url 'adminside_reports' %}" class="nav-link nav-item {% if active_page == 'adminside_reports' %}active{% endif %}">
-                        <i class="bi bi-graph-up"></i>
-                        <span class="nav-text">Reports & Analytics</span>
-                    </a>
-                </nav>
-            </div>
-
-            <!-- User Profile Section -->
-            <div class="sidebar-footer">
-                <div class="user-profile">
-                    <div class="user-avatar">CC</div>
-                    <div class="user-info">
-                        <p class="user-name">{ user.username }</p>
-                        <p class="user-email">{ user.email }</p>
-                    </div>
+                <span>Dashboard</span>
+            </a>
+            <a href="{% url 'adminside_claims' %}" class="nav-item {% if active_page == 'adminside_claims' %}active{% endif %}" data-page="claims">
+                <div class="nav-icon">
+                    <i class="bi bi-file-text"></i>
                 </div>
-                <button class="btn-logout">
-                    <i class="bi bi-box-arrow-right"></i>
-                    <span class="nav-text">Logout</span>
-                </button>
-            </div>
-        </aside>
+                <span>Claim Processing</span>
+            </a>
+            <a href="{% url 'adminside_usermanage' %}" class="nav-item {% if active_page == 'adminside_usermanage' %}active{% endif %}" data-page="usermanage">
+                <div class="nav-icon">
+                    <i class="bi bi-people"></i>
+                </div>
+                <span>User Management</span>
+            </a>
+            <a href="{% url 'adminside_plans' %}" class="nav-item {% if active_page == 'adminside_plans' %}active{% endif %}" data-page="plans">
+                <div class="nav-icon">
+                    <i class="bi bi-clipboard-check"></i>
+                </div>
+                <span>Plan Management</span>
+            </a>
+        </nav>
+    </aside>
 
-        <!-- Main Content -->
-        <div class="main-content flex-grow-1">
+    <!-- Main Content -->
+    <div class="main-content" id="mainContent">
+        <!-- Top Header Bar -->
+        <div class="top-header-bar">
+            <div class="top-right-logo">
+                <div class="logo-icon-small">
+                    <img src="{% static 'AdminSide/images/logo_icon.png' %}" alt="Medisure Logo Icon">
+                </div>
+                <div class="logo-text-img">
+                    <img src="{% static 'AdminSide/images/logo_text.png' %}" alt="Medisure Logo Text">
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="content-area">
             {% block content %}
             {% endblock %}
         </div>
@@ -585,69 +319,29 @@
     
     <!-- Custom JS -->
     <script>
-        // Sidebar Toggle Functionality
         document.addEventListener('DOMContentLoaded', function() {
-            const sidebarToggle = document.getElementById('sidebarToggle');
             const sidebar = document.getElementById('sidebar');
-            
-            // Toggle sidebar collapse/expand
-            sidebarToggle.addEventListener('click', function() {
-                sidebar.classList.toggle('collapsed');
-            });
+            const mainContent = document.getElementById('mainContent');
 
             // Handle responsive sidebar for mobile
-            if (window.innerWidth <= 992) {
-                sidebar.classList.add('collapsed');
-                
-                sidebarToggle.addEventListener('click', function() {
-                    sidebar.classList.toggle('show');
-                });
+            if (window.innerWidth <= 768) {
+                sidebar.classList.add('minimized');
+                mainContent.classList.add('expanded');
             }
-
-            // Close sidebar when clicking outside on mobile
-            document.addEventListener('click', function(event) {
-                if (window.innerWidth <= 992) {
-                    const isClickInsideSidebar = sidebar.contains(event.target);
-                    const isClickOnToggle = sidebarToggle.contains(event.target);
-                    
-                    if (!isClickInsideSidebar && !isClickOnToggle && sidebar.classList.contains('show')) {
-                        sidebar.classList.remove('show');
-                    }
-                }
-            });
 
             // Handle window resize
             window.addEventListener('resize', function() {
-                if (window.innerWidth > 992) {
-                    sidebar.classList.remove('show');
-                }
-            });
-
-            // Logout button functionality
-            const logoutBtn = document.querySelector('.btn-logout');
-            logoutBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                
-                // Add confirmation
-                if (confirm('Are you sure you want to logout?')) {
-                    // Add fade out animation
-                    document.body.style.opacity = '0';
-                    document.body.style.transition = 'opacity 0.3s ease';
-                    
-                    // Simulate logout (redirect after animation)
-                    setTimeout(() => {
-                        // In a real application, you would redirect to login page
-                        alert('Logged out successfully!');
-                        window.location.href = 'adminside/login.html';
-                        
-                        // Reset for demo
-                        document.body.style.opacity = '1';
-                    }, 300);
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.add('minimized');
+                    mainContent.classList.add('expanded');
+                } else {
+                    sidebar.classList.remove('minimized');
+                    mainContent.classList.remove('expanded');
                 }
             });
 
             // Add hover effect to navigation links
-            const navLinks = document.querySelectorAll('.nav-link');
+            const navLinks = document.querySelectorAll('.nav-item');
             navLinks.forEach(link => {
                 link.addEventListener('mouseenter', function() {
                     if (!this.classList.contains('active')) {
@@ -659,29 +353,7 @@
                     this.style.transform = 'translateX(0)';
                 });
             });
-
-            // Initialize tooltips if Bootstrap tooltips are needed
-            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl);
-            });
-
-            
         });
-
-        // Add CSS for pulse animation
-        const style = document.createElement('style');
-        style.textContent = `
-            @keyframes pulse {
-                0%, 100% {
-                    transform: scale(1);
-                }
-                50% {
-                    transform: scale(1.05);
-                }
-            }
-        `;
-        document.head.appendChild(style);
     </script>
 </body>
 </html>

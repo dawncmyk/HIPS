@@ -3,6 +3,1968 @@
 
 {% block title %}User Management{% endblock %}
 {% block content %}
-<!-- Content will be dynamically loaded by JavaScript -->
-<div id="dashboardContent">Welcome to ADMIN User Management!!</div>
+<div class="user-management-container">
+    <!-- Header -->
+    <div class="user-management-header">
+        <h1 class="user-management-title">User Management</h1>
+        <p class="user-management-subtitle">Manage client applications and active users</p>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+        <!-- Pending Applications Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Pending Applications</h3>
+                <i class="bi bi-person-fill stat-icon" style="color: #f59e0b;"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number">{{ pending_approval }}</p>
+                <p class="stat-description">Awaiting review</p>
+            </div>
+        </div>
+
+        <!-- Active Users Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Active Users</h3>
+                <i class="bi bi-check-circle-fill stat-icon" style="color: #10b981;"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number">{{ active_users }}</p>
+                <p class="stat-description">Registered Clients</p>
+            </div>
+        </div>
+
+        <!-- Info Requested Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Info Requested</h3>
+                <i class="bi bi-question-circle-fill stat-icon" style="color: #3b82f6;"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number">{{ info_requested }}</p>
+                <p class="stat-description">Need more info</p>
+            </div>
+        </div>
+
+        <!-- Rejected Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Rejected</h3>
+                <i class="bi bi-x-circle-fill stat-icon" style="color: #ef4444;"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number">{{ rejected_users }}</p>
+                <p class="stat-description">Declined Applications</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Accounts Section -->
+    <div class="user-accounts-section">
+        <div class="section-header">
+            <h2 class="section-title">User Accounts</h2>
+            <p class="section-subtitle">View and manage client applications and active users</p>
+        </div>
+
+        <!-- Status Tabs -->
+        <div class="status-tabs">
+            <button class="status-tab active" data-status="all">All ({{ total_users }})</button>
+            <button class="status-tab" data-status="pending">Pending ({{ pending_approval }})</button>
+            <button class="status-tab" data-status="info">Info Requested ({{ info_requested }})</button>
+            <button class="status-tab" data-status="active">Active Users ({{ active_users }})</button>
+            <button class="status-tab" data-status="approved">Approved ({{ approved_users }})</button>
+            <button class="status-tab" data-status="rejected">Rejected ({{ rejected_users }})</button>
+        </div>
+
+        <!-- Users Table -->
+        <div class="table-container">
+            <div class="table-responsive">
+                <table class="users-table">
+                    <thead>
+                        <tr>
+                            <th>Applications ID</th>
+                            <th>Client Name</th>
+                            <th>Email</th>
+                            <th>Mobile Number</th>
+                            <th>Submitted</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        {% with profile=user.userprofile %}
+                        <tr class="user-row" data-status="{{ profile.approval_status }}" data-completion="{{ profile.profile_completion_percentage }}">
+                            <td class="app-id">APP-{{ user.id|stringformat:"03d" }}</td>
+                            <td class="client-name">
+                                <div class="name-info">
+                                    <div class="name">{{ user.get_full_name|default:user.username }}</div>
+                                    <div class="username">@{{ user.username }}</div>
+                                </div>
+                            </td>
+                            <td class="email">{{ user.email }}</td>
+                            <td class="mobile">
+                                {% if profile.beneficiary_contact %}
+                                    {{ profile.beneficiary_contact }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td class="submitted">{{ profile.created_at|date:"M j, Y, g:i A" }}</td>
+                            <td class="status">
+                                {% if profile.approval_status == 'pending' %}
+                                    {% if profile.profile_completion_percentage < 80 %}
+                                    <span class="status-badge info">Info Requested</span>
+                                    {% else %}
+                                    <span class="status-badge pending">Pending</span>
+                                    {% endif %}
+                                {% elif profile.approval_status == 'approved' %}
+                                <span class="status-badge approved">Approved</span>
+                                {% elif profile.approval_status == 'rejected' %}
+                                <span class="status-badge rejected">Rejected</span>
+                                {% else %}
+                                <span class="status-badge active">Active</span>
+                                {% endif %}
+                            </td>
+                            <td class="actions">
+                                <button class="btn-review" onclick="reviewUser({{ user.id }}, '{{ user.get_full_name|default:user.username }}')">
+                                    <i class="bi bi-eye"></i> Review
+                                </button>
+                            </td>
+                        </tr>
+                        {% endwith %}
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="no-data">
+                                <div class="no-data-content">
+                                    <i class="bi bi-people" style="font-size: 48px; color: #6b7280; margin-bottom: 16px;"></i>
+                                    <h3>No Users Found</h3>
+                                    <p>There are no users in the system yet.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Application Review Modal -->
+<div id="reviewModal" class="modal-overlay">
+    <div class="modal-container large-modal">
+        <!-- Modal Header with Close Button -->
+        <div class="modal-header">
+            <div class="header-left">
+                <h3 class="modal-title">Application Review</h3>
+                <div id="appId" class="application-id">
+                    <span id="appIdText">APP-001</span>
+                    • 
+                    <span id="appDateText">Submitted October 13, 2025 at 10:20 PM</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <!-- Status badge will be inserted here by JavaScript -->
+                <div class="status-section" id="statusSection">
+                    <div class="status-badge info-status" id="statusBadge">
+                        <i class="bi bi-question-circle-fill"></i>
+                        Info Requested
+                    </div>
+                </div>
+                <button class="btn-close-modal" onclick="closeReviewModal()">&times;</button>
+            </div>
+        </div>
+        
+        <div class="modal-body review-modal-body">
+            <div class="loading" id="modalLoading">Loading user data...</div>
+            <div id="modalContent" style="display: none;">
+                <!-- Main Content Container -->
+                <div class="review-content">
+                    
+                    <!-- Review Status Section -->
+                    <div id="reviewStatusSection" class="review-status-section" style="display: none;">
+                        <h5 class="section-title">Review Status</h5>
+                        <div id="reviewStatusContent" class="status-content">
+                            <!-- This will be populated dynamically -->
+                        </div>
+                    </div>
+                    
+                    <!-- Review Actions Section -->
+                    <div id="reviewActionsSection" class="review-actions-section" style="display: none;">
+                        <h5 class="section-title">Review Actions</h5>
+                        <p class="section-description">Review documents in the LSA request</p>
+                        <div class="action-buttons">
+                            <button type="button" class="btn-approve-action" onclick="approveCurrentUser()">
+                                <i class="bi bi-check-circle-fill"></i> Approve Account
+                            </button>
+                            <button type="button" class="btn-reject-action" onclick="showRejectModal()">
+                                <i class="bi bi-x-circle-fill"></i> Reject Account
+                            </button>
+                            <button type="button" class="btn-info-action" onclick="showRequestInfoModal()">
+                                <i class="bi bi-question-circle-fill"></i> Request More Information
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Face Recognition Verification -->
+                    <div class="verification-section">
+                        <h5 class="section-title">Face Recognition Verification</h5>
+                        <p class="section-description">AI-powered identity verification status</p>
+                        
+                        <div class="verification-grid">
+                            <div class="verification-item">
+                                <label>Enrollment Status</label>
+                                <div id="enrollmentStatus" class="verification-value enrolled">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    Enrolled
+                                </div>
+                            </div>
+                            <div class="verification-item">
+                                <label>Liveness Verification</label>
+                                <div id="livenessStatus" class="verification-value verified">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    Verified
+                                </div>
+                            </div>
+                        </div>
+                        <div class="verification-details">
+                            <p><strong>Enrollment Date:</strong> <span id="enrollmentDate">October 13, 2025 at 10:10 PM</span></p>
+                        </div>
+                    </div>
+                    
+                    <!-- Personal Information -->
+                    <div class="personal-info-section">
+                        <h5 class="section-title">Personal Information</h5>
+                        
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <label>Full Name</label>
+                                <div id="fullName" class="info-value">Jose Reyes</div>
+                            </div>
+                            <div class="info-item">
+                                <label>Date of Birth</label>
+                                <div id="dateOfBirth" class="info-value">August 22, 1985 (40 years old)</div>
+                            </div>
+                            <div class="info-item">
+                                <label>Gender</label>
+                                <div id="gender" class="info-value">Male</div>
+                            </div>
+                            <div class="info-item">
+                                <label>Civil Status</label>
+                                <div id="civilStatus" class="info-value">Single</div>
+                            </div>
+                            <div class="info-item">
+                                <label>Nationality</label>
+                                <div id="nationality" class="info-value">Filipino</div>
+                            </div>
+                            <div class="info-item">
+                                <label>Mobile Number</label>
+                                <div id="mobileNumber" class="info-value">+63 918 234 5678</div>
+                            </div>
+                            <div class="info-item">
+                                <label>Email</label>
+                                <div id="userEmail" class="info-value">josereyes@email.com</div>
+                            </div>
+                            <div class="info-item full-width">
+                                <label>Complete Address</label>
+                                <div id="completeAddress" class="info-value">
+                                    456 Del Pilar Avenue, Brgy. Poblacion, Makati City, Metro Manila 1200
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Health Details -->
+                    <div class="health-details-section">
+                        <h5 class="section-title">Health Details</h5>
+                        <p class="section-description">Medical history and current health status</p>
+                        
+                        <div class="health-grid">
+                            <div class="health-item">
+                                <label>Pre-existing Conditions</label>
+                                <div id="preExistingConditions" class="health-value">Asthma</div>
+                            </div>
+                            <div class="health-item">
+                                <label>Other Conditions</label>
+                                <div id="otherCondition" class="health-value">-</div>
+                            </div>
+                        </div>
+
+                        <div class="health-table">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Allergies</th>
+                                        <th>Current Medications</th>
+                                        <th>Family Medical History</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td id="allergies">None</td>
+                                        <td id="currentMedications">Salbutamol inhaler as needed</td>
+                                        <td id="familyMedicalHistory">Father has heart disease</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="lifestyle-grid">
+                            <div class="lifestyle-item">
+                                <label>Smoking Habits</label>
+                                <div id="smokingHabits" class="lifestyle-value">Never</div>
+                            </div>
+                            <div class="lifestyle-item">
+                                <label>Alcohol Consumption</label>
+                                <div id="alcoholConsumption" class="lifestyle-value">Occasional</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Beneficiary Information -->
+                    <div class="beneficiary-section">
+                        <h5 class="section-title">Beneficiary Information</h5>
+                        <p class="section-description">1 beneficiary(ies) listed</p>
+                        
+                        <div class="beneficiary-table">
+                            <div class="beneficiary-header">
+                                <h6>Beneficiary 1</h6>
+                                <div class="relationship">Relationship: <span id="beneficiaryRelationship">Mother</span></div>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Contact Number</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td id="beneficiaryName">Rosa Reyes</td>
+                                        <td id="beneficiaryContact">+63 981 345 6789</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Identification Documents -->
+                    <div class="documents-section">
+                        <h5 class="section-title">Identification Documents</h5>
+                        <p class="section-description">Verify all required identification documents</p>
+                        
+                        <div class="documents-grid">
+                            <div class="document-item">
+                                <label>Driver's License</label>
+                                <div class="document-info">
+                                    <div id="govIdUploadDate" class="document-date">
+                                        Uploaded October 13, 2025 at 10:15 PM
+                                    </div>
+                                    <button class="btn-view-document" id="viewGovIdBtn">
+                                        <i class="bi bi-eye"></i> View Document
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="document-item">
+                                <label>SSS ID</label>
+                                <div class="document-info">
+                                    <div id="selfieUploadDate" class="document-date">
+                                        Uploaded October 14, 2025 at 10:16 PM
+                                    </div>
+                                    <button class="btn-view-document" id="viewSelfieBtn">
+                                        <i class="bi bi-eye"></i> View Document
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-cancel" onclick="closeReviewModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Request Information Modal -->
+<div id="requestInfoModal" class="modal-overlay" style="display: none; z-index: 1001;">
+    <div class="modal-container medium-modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Request Information</h3>
+            <button class="btn-close-modal" onclick="closeRequestInfoModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="modal-description">Please provide a reason for the requested information. This will be sent to the client.</p>
+            <div class="form-group">
+                <label for="infoMessage" class="form-label">Message</label>
+                <textarea 
+                    id="infoMessage" 
+                    class="form-control" 
+                    rows="4" 
+                    placeholder="e.g., Please provide a clear copy of your PhilHealth ID and updated proof of address."
+                ></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-cancel" onclick="closeRequestInfoModal()">Cancel</button>
+            <button type="button" class="btn-send-request" onclick="sendInfoRequest()">Send Request</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Application Modal -->
+<div id="rejectAppModal" class="modal-overlay" style="display: none; z-index: 1001;">
+    <div class="modal-container medium-modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Reject Application</h3>
+            <button class="btn-close-modal" onclick="closeRejectModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="modal-description">Please provide a reason for rejecting this application. This will be sent to the client.</p>
+            <div class="form-group">
+                <label for="rejectMessage" class="form-label">Message</label>
+                <textarea 
+                    id="rejectMessage" 
+                    class="form-control" 
+                    rows="4" 
+                    placeholder="e.g., Incomplete health information. Please provide medical records for your pre-existing conditions."
+                ></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-cancel" onclick="closeRejectModal()">Cancel</button>
+            <button type="button" class="btn-reject-application" onclick="submitRejection()">Reject Application</button>
+        </div>
+    </div>
+</div>
+
+<style>
+.user-management-container {
+    padding: 30px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.user-management-header {
+    margin-bottom: 30px;
+}
+
+.user-management-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+}
+
+.user-management-subtitle {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* Stats Row */
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e5e7eb;
+    transition: all 0.3s ease;
+}
+
+.stat-card:focus,
+.stat-card:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+    border-color: #e5e7eb !important;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 15px;
+}
+
+.stat-title {
+    font-size: 14px;
+    color: #6b7280;
+    font-weight: 500;
+    margin: 0;
+}
+
+.stat-icon {
+    font-size: 24px;
+}
+
+.stat-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.stat-number {
+    font-size: 32px;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+    line-height: 1;
+}
+
+.stat-description {
+    font-size: 13px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* User Accounts Section */
+.user-accounts-section {
+    background: white;
+    border-radius: 12px;
+    padding: 30px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e5e7eb;
+}
+
+.section-header {
+    margin-bottom: 24px;
+}
+
+.section-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+}
+
+.section-subtitle {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* Status Tabs */
+.status-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+
+.status-tab {
+    padding: 8px 16px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #6b7280;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.status-tab:hover {
+    background: #f3f4f6;
+}
+
+.status-tab.active {
+    background: #3b82f6;
+    color: white;
+    border-color: #3b82f6;
+}
+
+/* Table Styles */
+.table-container {
+    overflow-x: auto;
+}
+
+.users-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.users-table thead {
+    background: #f9fafb;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.users-table th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+    white-space: nowrap;
+}
+
+.users-table td {
+    padding: 16px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 14px;
+}
+
+.users-table tbody tr:hover {
+    background: #f9fafb;
+}
+
+/* User Row Styles */
+.app-id {
+    font-weight: 600;
+    color: #1f2937;
+    font-family: monospace;
+}
+
+.client-name .name-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.client-name .name {
+    font-weight: 500;
+    color: #1f2937;
+    margin-bottom: 2px;
+}
+
+.client-name .username {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.email, .mobile {
+    color: #6b7280;
+}
+
+.submitted {
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+/* Status Badges */
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-badge.pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-badge.info {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.status-badge.approved {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-badge.active {
+    background: #10b981;
+    color: white;
+}
+
+.status-badge.rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Actions Column */
+.actions {
+    white-space: nowrap;
+}
+
+.btn-review {
+    padding: 8px 16px;
+    background: #3b82f6;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-review:hover {
+    background: #2563eb;
+    transform: translateY(-1px);
+}
+
+/* No Data State */
+.no-data {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.no-data-content h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+}
+
+.no-data-content p {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* ===== UPDATED MODAL STYLES ===== */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+}
+
+.modal-container {
+    background: white;
+    border-radius: 12px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.large-modal {
+    max-width: 1000px;
+}
+
+.medium-modal {
+    max-width: 500px;
+    width: 100%;
+}
+
+/* Modal Header */
+.modal-header {
+    padding: 24px 32px;
+    border-bottom: 1px solid #eaeaea;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-left {
+    flex: 1;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.modal-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0 0 4px 0;
+}
+
+.application-id {
+    color: #666;
+    font-size: 14px;
+    margin: 0;
+}
+
+.btn-close-modal {
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: #666;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-close-modal:hover {
+    color: #333;
+}
+
+.modal-body {
+    padding: 32px;
+}
+
+.modal-description {
+    font-size: 14px;
+    color: #6b7280;
+    margin-bottom: 20px;
+    line-height: 1.5;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 8px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #374151;
+    resize: vertical;
+    font-family: inherit;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.loading {
+    text-align: center;
+    padding: 40px;
+    color: #6b7280;
+    font-size: 16px;
+}
+
+.modal-footer {
+    padding: 20px 32px;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+/* Status Badge in Header */
+.status-section {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.status-badge {
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.approved-status {
+    background-color: #d4f8e8;
+    color: #0a8f4e;
+    border: 1px solid #a6f0cf;
+}
+
+.rejected-status {
+    background-color: #ffe5e5;
+    color: #d93025;
+    border: 1px solid #ffcccc;
+}
+
+.pending-status {
+    background-color: #fff4e5;
+    color: #ff8c00;
+    border: 1px solid #ffe0b2;
+}
+
+.info-status {
+    background-color: #e6f2ff;
+    color: #0066cc;
+    border: 1px solid #c2d9ff;
+}
+
+/* Review Modal Specific Styles */
+.review-modal-body {
+    padding: 0;
+}
+
+.review-content {
+    padding: 0 32px 24px 32px;
+}
+
+/* Section Titles */
+.section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0 0 8px 0;
+}
+
+.section-description {
+    font-size: 14px;
+    color: #666;
+    margin: 0 0 24px 0;
+    line-height: 1.5;
+}
+
+/* Review Status Section */
+.review-status-section {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 24px 0;
+}
+
+.status-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.status-content p {
+    margin: 0;
+    font-size: 14px;
+    color: #333;
+    line-height: 1.5;
+}
+
+.status-content strong {
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+/* Review Actions Section */
+.review-actions-section {
+    margin: 24px 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+}
+
+.btn-approve-action,
+.btn-reject-action,
+.btn-info-action {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-approve-action {
+    background: #10b981;
+    color: white;
+}
+
+.btn-approve-action:hover {
+    background: #059669;
+}
+
+.btn-reject-action {
+    background: #ef4444;
+    color: white;
+}
+
+.btn-reject-action:hover {
+    background: #dc2626;
+}
+
+.btn-info-action {
+    background: #3b82f6;
+    color: white;
+}
+
+.btn-info-action:hover {
+    background: #2563eb;
+}
+
+/* Verification Section */
+.verification-section {
+    margin: 32px 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.verification-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 16px;
+}
+
+.verification-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.verification-item label {
+    font-size: 14px;
+    color: #666;
+    font-weight: 500;
+}
+
+.verification-value {
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.verification-value.enrolled,
+.verification-value.verified {
+    background: #e7f6ef;
+    color: #0a8f4e;
+    border-color: #a6f0cf;
+}
+
+.verification-details {
+    margin-top: 16px;
+}
+
+.verification-details p {
+    margin: 0;
+    font-size: 14px;
+    color: #666;
+}
+
+.verification-details strong {
+    color: #333;
+}
+
+/* Personal Information Grid */
+.personal-info-section {
+    margin: 32px 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 16px;
+}
+
+.info-item.full-width {
+    grid-column: 1 / -1;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.info-item label {
+    font-size: 14px;
+    color: #666;
+    font-weight: 500;
+}
+
+.info-value {
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    color: #333;
+    line-height: 1.5;
+}
+
+/* Health Details */
+.health-details-section {
+    margin: 32px 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.health-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.health-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.health-item label {
+    font-size: 14px;
+    color: #666;
+    font-weight: 500;
+}
+
+.health-value {
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    color: #333;
+    min-height: 44px;
+}
+
+.health-table {
+    margin: 20px 0;
+    overflow-x: auto;
+}
+
+.health-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.health-table th {
+    padding: 12px;
+    background: #f8f9fa;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+    text-align: left;
+}
+
+.health-table td {
+    padding: 16px;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    color: #333;
+    vertical-align: top;
+    min-height: 60px;
+}
+
+.lifestyle-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.lifestyle-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.lifestyle-item label {
+    font-size: 14px;
+    color: #666;
+    font-weight: 500;
+}
+
+.lifestyle-value {
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    color: #333;
+}
+
+/* Beneficiary Section */
+.beneficiary-section {
+    margin: 32px 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.beneficiary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.beneficiary-header h6 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0;
+}
+
+.relationship {
+    font-size: 14px;
+    color: #666;
+}
+
+.beneficiary-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.beneficiary-table th {
+    padding: 12px;
+    background: #f8f9fa;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+    text-align: left;
+}
+
+.beneficiary-table td {
+    padding: 12px;
+    border: 1px solid #eaeaea;
+    font-size: 14px;
+    color: #333;
+}
+
+/* Documents Section */
+.documents-section {
+    margin: 32px 0;
+}
+
+.documents-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 16px;
+}
+
+.document-item {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.document-item label {
+    font-size: 14px;
+    color: #666;
+    font-weight: 500;
+}
+
+.document-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #eaeaea;
+}
+
+.document-date {
+    font-size: 14px;
+    color: #666;
+}
+
+.btn-view-document {
+    padding: 8px 16px;
+    background: #0066cc;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.3s ease;
+}
+
+.btn-view-document:hover {
+    background: #0052a3;
+}
+
+.btn-view-document:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+}
+
+/* Button styles for new modals */
+.btn-send-request {
+    padding: 10px 24px;
+    background: #3b82f6;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-send-request:hover {
+    background: #2563eb;
+}
+
+.btn-reject-application {
+    padding: 10px 24px;
+    background: #ef4444;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-reject-application:hover {
+    background: #dc2626;
+}
+
+/* Buttons */
+.btn-cancel {
+    padding: 10px 24px;
+    background: #f3f4f6;
+    color: #374151;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-cancel:hover {
+    background: #e5e7eb;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .stats-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .user-management-container {
+        padding: 20px;
+    }
+    
+    .user-management-title {
+        font-size: 24px;
+    }
+    
+    .stats-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .user-accounts-section {
+        padding: 20px;
+    }
+    
+    .status-tabs {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 8px;
+    }
+    
+    .users-table {
+        display: block;
+        overflow-x: auto;
+    }
+    
+    .modal-container {
+        margin: 10px;
+        max-height: 95vh;
+    }
+    
+    .modal-header {
+        padding: 16px 20px;
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    .header-right {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    
+    .modal-title {
+        font-size: 20px;
+    }
+    
+    .modal-body {
+        padding: 20px;
+    }
+    
+    .review-content {
+        padding: 0 20px 20px 20px;
+    }
+    
+    .info-grid,
+    .health-grid,
+    .lifestyle-grid,
+    .documents-grid,
+    .verification-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .action-buttons {
+        flex-direction: column;
+    }
+    
+    .health-table {
+        display: block;
+        overflow-x: auto;
+    }
+    
+    .beneficiary-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .document-info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+    
+    .btn-view-document {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Hide rows based on active tab */
+.user-row {
+    display: table-row;
+}
+
+.status-tab.active ~ .table-container .user-row {
+    display: none;
+}
+
+.status-tab[data-status="all"].active ~ .table-container .user-row {
+    display: table-row;
+}
+
+.status-tab[data-status="pending"].active ~ .table-container .user-row[data-status="pending"] {
+    display: table-row;
+}
+
+.status-tab[data-status="info"].active ~ .table-container .user-row[data-status="pending"] {
+    display: table-row;
+}
+
+.status-tab[data-status="active"].active ~ .table-container .user-row[data-status="approved"] {
+    display: table-row;
+}
+
+.status-tab[data-status="approved"].active ~ .table-container .user-row[data-status="approved"] {
+    display table-row;
+}
+
+.status-tab[data-status="rejected"].active ~ .table-container .user-row[data-status="rejected"] {
+    display: table-row;
+}
+</style>
+
+<script>
+// Store current user ID globally
+let currentUserId = null;
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    const tabs = document.querySelectorAll('.status-tab');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', function() {
+            tabs.forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+            filterTable(this.dataset.status);
+        });
+    });
+});
+
+// Filter table based on status
+function filterTable(status) {
+    const rows = document.querySelectorAll('.user-row');
+    rows.forEach(row => {
+        const rowStatus = row.dataset.status;
+        const completion = parseInt(row.dataset.completion);
+        let showRow = false;
+        
+        if (status === 'all') showRow = true;
+        else if (status === 'pending') showRow = rowStatus === 'pending' && completion >= 80;
+        else if (status === 'info') showRow = rowStatus === 'pending' && completion < 80;
+        else if (status === 'active') showRow = rowStatus === 'approved';
+        else if (status === 'approved') showRow = rowStatus === 'approved';
+        else if (status === 'rejected') showRow = rowStatus === 'rejected';
+        
+        row.style.display = showRow ? 'table-row' : 'none';
+    });
+}
+
+// Review User - Fetch user data and show modal
+async function reviewUser(userId, userName) {
+    currentUserId = userId;
+    
+    try {
+        const modal = document.getElementById('reviewModal');
+        const modalLoading = document.getElementById('modalLoading');
+        const modalContent = document.getElementById('modalContent');
+        
+        modal.style.display = 'flex';
+        modalLoading.style.display = 'block';
+        modalContent.style.display = 'none';
+        
+        const response = await fetch(`/adminside/get_user_details/${userId}/`);
+        
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            modalLoading.style.display = 'none';
+            modalContent.style.display = 'block';
+            populateReviewModal(data.user);
+        } else {
+            throw new Error(data.message || 'Failed to load user data');
+        }
+    } catch (error) {
+        console.error('Error fetching user:', error);
+        document.getElementById('modalLoading').innerHTML = 
+            `<div style="text-align: center; padding: 40px; color: #ef4444;">
+                <i class="bi bi-exclamation-triangle" style="font-size: 48px; margin-bottom: 16px;"></i>
+                <h3>Error Loading Data</h3>
+                <p>${error.message}</p>
+                <button class="btn-review" onclick="closeReviewModal()" style="margin-top: 16px;">
+                    Close
+                </button>
+            </div>`;
+    }
+}
+
+// Format date for display
+function formatDate(dateString) {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+// Format date of birth with age
+function formatDateOfBirth(dobString) {
+    if (!dobString || dobString === 'Not set') return '-';
+    const dob = new Date(dobString);
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const monthDiff = today.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+        age--;
+    }
+    const formattedDate = dob.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+    });
+    return `${formattedDate} (${age} years old)`;
+}
+
+// Format address
+function formatAddress(profile) {
+    const parts = [];
+    if (profile.street_address) parts.push(profile.street_address);
+    if (profile.barangay) parts.push(profile.barangay);
+    if (profile.city_municipality) parts.push(profile.city_municipality);
+    if (profile.province) parts.push(profile.province);
+    if (profile.zip_code) parts.push(profile.zip_code);
+    return parts.length > 0 ? parts.join(', ') : '-';
+}
+
+// Format pre-existing conditions
+function formatConditions(conditions, otherCondition) {
+    if (!conditions || conditions.length === 0) {
+        return otherCondition || 'None';
+    }
+    
+    const conditionMap = {
+        'hypertension': 'Hypertension',
+        'diabetes': 'Diabetes',
+        'asthma': 'Asthma',
+        'heart_disease': 'Heart Disease',
+        'arthritis': 'Arthritis',
+        'mental_health': 'Mental Health Condition',
+        'cancer': 'Cancer',
+        'other': otherCondition || 'Other'
+    };
+    
+    const formatted = conditions.map(cond => {
+        return conditionMap[cond] || cond;
+    }).filter(cond => cond && cond !== 'Other');
+    
+    return formatted.length > 0 ? formatted.join(', ') : 'None';
+}
+
+// Get display text for choice fields
+function getChoiceDisplay(value, choices) {
+    if (!value) return '-';
+    const choiceMap = {};
+    choices.forEach(choice => choiceMap[choice[0]] = choice[1]);
+    return choiceMap[value] || value;
+}
+
+// Show/hide review sections based on approval status
+function toggleReviewSections(profile) {
+    const reviewStatusSection = document.getElementById('reviewStatusSection');
+    const reviewActionsSection = document.getElementById('reviewActionsSection');
+    
+    if (profile.approval_status === 'pending') {
+        // Show actions, hide status
+        reviewActionsSection.style.display = 'block';
+        reviewStatusSection.style.display = 'none';
+    } else {
+        // Show status, hide actions
+        reviewActionsSection.style.display = 'none';
+        reviewStatusSection.style.display = 'block';
+        
+        // Set appropriate review status content
+        setReviewStatusContent(profile);
+    }
+}
+
+// Set review status content based on approval status
+function setReviewStatusContent(profile) {
+    const content = document.getElementById('reviewStatusContent');
+    const reviewStatusSection = document.getElementById('reviewStatusSection');
+    
+    // Get current admin name (you might want to pass this from Django)
+    const adminName = '{{ request.user.get_full_name|default:request.user.username }}';
+    const reviewDate = formatDate(profile.updated_at);
+    
+    if (profile.approval_status === 'approved') {
+        content.innerHTML = `
+            <p><strong>Reviewed By:</strong> ${adminName}</p>
+            <p><strong>Reviewed At:</strong> ${reviewDate}</p>
+        `;
+    } else if (profile.approval_status === 'rejected') {
+        const rejectionReason = profile.rejection_notes || 'Application rejected by admin';
+        content.innerHTML = `
+            <p><strong>Reviewed By:</strong> ${adminName}</p>
+            <p><strong>Reviewed At:</strong> ${reviewDate}</p>
+            <p><strong>Reason:</strong> ${rejectionReason}</p>
+        `;
+    } else if (profile.approval_status === 'pending' && profile.profile_completion_percentage < 80) {
+        const infoRequest = profile.info_request_notes || 'Additional information requested from user';
+        content.innerHTML = `
+            <p><strong>Reviewed By:</strong> ${adminName}</p>
+            <p><strong>Reviewed At:</strong> ${reviewDate}</p>
+            <p><strong>Information Requested:</strong> ${infoRequest}</p>
+        `;
+    }
+}
+
+// Populate review modal with user data
+function populateReviewModal(userData) {
+    const profile = userData.profile;
+    
+    // Set application ID and date
+    document.getElementById('appIdText').textContent = `APP-${userData.user_id.toString().padStart(3, '0')}`;
+    document.getElementById('appDateText').textContent = `Submitted ${formatDate(profile.created_at)}`;
+    
+    // Set status badge based on approval status
+    const statusBadge = document.getElementById('statusBadge');
+    if (profile.approval_status === 'approved') {
+        statusBadge.className = 'status-badge approved-status';
+        statusBadge.innerHTML = '<i class="bi bi-check-circle-fill"></i> Approved';
+    } else if (profile.approval_status === 'rejected') {
+        statusBadge.className = 'status-badge rejected-status';
+        statusBadge.innerHTML = '<i class="bi bi-x-circle-fill"></i> Rejected';
+    } else if (profile.approval_status === 'pending' && profile.profile_completion_percentage >= 80) {
+        statusBadge.className = 'status-badge pending-status';
+        statusBadge.innerHTML = '<i class="bi bi-clock-fill"></i> Pending';
+    } else if (profile.approval_status === 'pending' && profile.profile_completion_percentage < 80) {
+        statusBadge.className = 'status-badge info-status';
+        statusBadge.innerHTML = '<i class="bi bi-question-circle-fill"></i> Info Requested';
+    }
+    
+    // Toggle review sections based on approval status
+    toggleReviewSections(profile);
+    
+    // Set face verification status
+    document.getElementById('enrollmentStatus').innerHTML = '<i class="bi bi-check-circle-fill"></i> Enrolled';
+    document.getElementById('livenessStatus').innerHTML = '<i class="bi bi-check-circle-fill"></i> Verified';
+    
+    // Set personal information
+    document.getElementById('fullName').textContent = userData.full_name || '-';
+    document.getElementById('gender').textContent = profile.gender || '-';
+    document.getElementById('nationality').textContent = profile.nationality || '-';
+    document.getElementById('userEmail').textContent = userData.email || '-';
+    document.getElementById('dateOfBirth').textContent = formatDateOfBirth(profile.date_of_birth);
+    document.getElementById('civilStatus').textContent = profile.civil_status || '-';
+    document.getElementById('mobileNumber').textContent = profile.beneficiary_contact || '-';
+    document.getElementById('completeAddress').textContent = formatAddress(profile);
+    
+    // Set health details
+    document.getElementById('preExistingConditions').textContent = 
+        formatConditions(profile.pre_existing_conditions, profile.other_condition);
+    document.getElementById('otherCondition').textContent = profile.other_condition || '-';
+    document.getElementById('allergies').textContent = profile.allergies || '-';
+    document.getElementById('currentMedications').textContent = profile.current_medications || '-';
+    document.getElementById('familyMedicalHistory').textContent = profile.family_medical_history || '-';
+    
+    // Format choice fields
+    const smokingChoices = [
+        ['never', 'Never smoked'],
+        ['former', 'Former smoker'],
+        ['current', 'Current smoker']
+    ];
+    const alcoholChoices = [
+        ['never', 'Never drink'],
+        ['occasionally', 'Occasionally (1-2 times/month)'],
+        ['moderately', 'Moderately (1-2 times/week)'],
+        ['frequently', 'Frequently (3-4 times/week)']
+    ];
+    
+    document.getElementById('smokingHabits').textContent = getChoiceDisplay(profile.smoking_habits, smokingChoices);
+    document.getElementById('alcoholConsumption').textContent = getChoiceDisplay(profile.alcohol_consumption, alcoholChoices);
+    
+    // Set beneficiary information
+    document.getElementById('beneficiaryName').textContent = profile.beneficiary_name || '-';
+    document.getElementById('beneficiaryRelationship').textContent = profile.beneficiary_relationship || '-';
+    document.getElementById('beneficiaryContact').textContent = profile.beneficiary_contact || '-';
+    
+    // Set document information
+    const govIdBtn = document.getElementById('viewGovIdBtn');
+    const selfieBtn = document.getElementById('viewSelfieBtn');
+    
+    if (profile.government_id_file && profile.government_id_file.url) {
+        document.getElementById('govIdUploadDate').textContent = `Uploaded: ${formatDate(profile.document_upload_date)}`;
+        govIdBtn.disabled = false;
+        govIdBtn.onclick = () => window.open(profile.government_id_file.url, '_blank');
+    } else {
+        document.getElementById('govIdUploadDate').textContent = 'Not uploaded';
+        govIdBtn.disabled = true;
+    }
+    
+    if (profile.selfie_with_id_file && profile.selfie_with_id_file.url) {
+        document.getElementById('selfieUploadDate').textContent = `Uploaded: ${formatDate(profile.document_upload_date)}`;
+        selfieBtn.disabled = false;
+        selfieBtn.onclick = () => window.open(profile.selfie_with_id_file.url, '_blank');
+    } else {
+        document.getElementById('selfieUploadDate').textContent = 'Not uploaded';
+        selfieBtn.disabled = true;
+    }
+}
+
+// Close review modal
+function closeReviewModal() {
+    document.getElementById('reviewModal').style.display = 'none';
+    currentUserId = null;
+    
+    document.getElementById('modalLoading').style.display = 'block';
+    document.getElementById('modalContent').style.display = 'none';
+    document.getElementById('modalLoading').innerHTML = 'Loading user data...';
+}
+
+// Show reject modal
+function showRejectModal() {
+    document.getElementById('rejectAppModal').style.display = 'flex';
+}
+
+// Show request info modal
+function showRequestInfoModal() {
+    document.getElementById('requestInfoModal').style.display = 'flex';
+}
+
+// Close request info modal
+function closeRequestInfoModal() {
+    document.getElementById('requestInfoModal').style.display = 'none';
+    document.getElementById('infoMessage').value = '';
+}
+
+// Close reject modal
+function closeRejectModal() {
+    document.getElementById('rejectAppModal').style.display = 'none';
+    document.getElementById('rejectMessage').value = '';
+}
+
+// Approve current user
+async function approveCurrentUser() {
+    if (!currentUserId) return;
+    
+    if (confirm('Are you sure you want to approve this user account?')) {
+        try {
+            const response = await fetch(`/adminside/usermanage/update_status/${currentUserId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    status: 'approved',
+                    notes: 'Account approved by admin',
+                    reviewer_name: '{{ request.user.get_full_name|default:request.user.username }}'
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                alert('User account approved successfully!');
+                closeReviewModal();
+                location.reload();
+            } else {
+                alert('Failed to approve user: ' + data.message);
+            }
+        } catch (error) {
+            console.error('Error approving user:', error);
+            alert('Error approving user account');
+        }
+    }
+}
+
+// Send information request
+async function sendInfoRequest() {
+    const message = document.getElementById('infoMessage').value.trim();
+    
+    if (!message) {
+        alert('Please provide a message for the information request.');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/adminside/usermanage/update_status/${currentUserId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                status: 'pending',
+                notes: 'Information requested: ' + message,
+                action: 'request_info',
+                reviewer_name: '{{ request.user.get_full_name|default:request.user.username }}'
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert('Information request sent to user!');
+            closeRequestInfoModal();
+            closeReviewModal();
+            location.reload();
+        } else {
+            alert('Failed to send information request: ' + data.message);
+        }
+    } catch (error) {
+        console.error('Error requesting info:', error);
+        alert('Error sending information request');
+    }
+}
+
+// Submit rejection
+async function submitRejection() {
+    const message = document.getElementById('rejectMessage').value.trim();
+    
+    if (!message) {
+        alert('Please provide a reason for rejection.');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/adminside/usermanage/update_status/${currentUserId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                status: 'rejected',
+                notes: message,
+                reviewer_name: '{{ request.user.get_full_name|default:request.user.username }}'
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert('User account rejected successfully!');
+            closeRejectModal();
+            closeReviewModal();
+            location.reload();
+        } else {
+            alert('Failed to reject user: ' + data.message);
+        }
+    } catch (error) {
+        console.error('Error rejecting user:', error);
+        alert('Error rejecting user account');
+    }
+}
+
+// Helper function to get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+
+<!-- Add Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
 {% endblock %}

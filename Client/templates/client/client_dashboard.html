@@ -1,8 +1,657 @@
+
 {% extends "client/_base.html" %}
 {% load static %}
 
 {% block title %}Dashboard{% endblock %}
+{% block page-title %}Dashboard{% endblock %}
+
 {% block content %}
-<!-- Content will be dynamically loaded by JavaScript -->
-<div id="dashboardContent">Welcome to dashboard bad bitch!!</div>
+<style>
+    /* Dashboard specific styles */
+    .dashboard-container {
+        padding: 0;
+    }
+
+    /* Welcome Section - PLAIN TEXT */
+    .welcome-section-dashboard {
+        margin-bottom: 25px;
+    }
+
+    .welcome-title {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--text-dark);
+        margin-bottom: 5px;
+    }
+
+    .welcome-subtitle {
+        color: var(--text-muted);
+        font-size: 16px;
+        margin-bottom: 0;
+    }
+
+    /* Status Banner - Cleaner */
+    .status-banner {
+        padding: 16px 20px;
+        border-radius: 8px;
+        margin-bottom: 25px;
+        background: var(--light-green);
+        border: 1px solid var(--primary-green-light);
+    }
+
+    .status-banner h5 {
+        color: var(--primary-green-dark);
+        font-weight: 600;
+        margin-bottom: 5px;
+        font-size: 16px;
+    }
+
+    .status-banner p {
+        color: var(--text-dark);
+        font-size: 14px;
+        margin-bottom: 0;
+    }
+
+    .pending-banner {
+        background-color: #fff4e5;
+        border: 1px solid #ffe69c;
+    }
+
+    .pending-banner h5 {
+        color: #cc7000;
+    }
+
+    /* Dashboard Grid */
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+        margin-bottom: 25px;
+    }
+
+    /* Card Styling */
+    .dashboard-card {
+        background: white;
+        border-radius: 8px;
+        padding: 18px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        border: 1px solid var(--border-color);
+        transition: all 0.3s ease;
+        height: 220px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dashboard-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        border-color: var(--primary-green-light);
+    }
+
+    .dashboard-card.large-card {
+        height: 260px;
+    }
+
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--border-color);
+        flex-shrink: 0;
+    }
+
+    .card-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-dark);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .card-title i {
+        color: var(--primary-green);
+        font-size: 18px;
+    }
+
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .status-pending {
+        background-color: #fff4e5;
+        color: #cc7000;
+    }
+
+    .status-approved {
+        background-color: var(--light-green);
+        color: var(--primary-green);
+    }
+
+    .status-rejected {
+        background-color: #fee;
+        color: #e74c3c;
+    }
+
+    .status-enrolled {
+        background-color: #e8f0fe;
+        color: #2c5282;
+    }
+
+    .status-complete {
+        background-color: #f0f4ff;
+        color: #4c51bf;
+    }
+
+    /* Card Content */
+    .card-content {
+        flex: 1;
+        overflow: hidden;
+        margin-top: 5px;
+    }
+
+    .status-item {
+        margin-bottom: 10px;
+    }
+
+    .status-label {
+        color: var(--text-muted);
+        font-size: 12px;
+        margin-bottom: 2px;
+    }
+
+    .status-value {
+        font-weight: 600;
+        color: var(--text-dark);
+        font-size: 13px;
+    }
+
+    /* Account Info Card */
+    .info-item {
+        margin-bottom: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .info-item:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .info-label {
+        color: var(--text-muted);
+        font-size: 12px;
+        margin-bottom: 3px;
+    }
+
+    .info-value {
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--text-dark);
+    }
+
+    /* INSURANCE PLAN CARD */
+    .insurance-plan-card {
+        background: white;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 18px;
+        height: 220px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .plan-name {
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--text-dark);
+        margin-bottom: 8px;
+    }
+
+    .plan-description {
+        color: var(--text-muted);
+        font-size: 13px;
+        margin-bottom: 12px;
+    }
+
+    .active-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 8px;
+        background-color: var(--light-green);
+        color: var(--primary-green);
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .active-badge i {
+        margin-right: 4px;
+        font-size: 9px;
+    }
+
+    .plan-price {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--primary-green);
+        margin-bottom: 12px;
+    }
+
+    .plan-price span {
+        font-size: 13px;
+        color: var(--text-muted);
+        font-weight: 500;
+    }
+
+    /* NO PLAN CARD */
+    .no-plan-card {
+        text-align: center;
+        padding: 20px;
+        height: 220px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .no-plan-card i {
+        font-size: 36px;
+        color: var(--text-muted);
+        margin-bottom: 12px;
+        opacity: 0.6;
+    }
+
+    .no-plan-card h3 {
+        color: var(--text-dark);
+        margin-bottom: 8px;
+        font-weight: 600;
+        font-size: 16px;
+    }
+
+    .no-plan-card p {
+        color: var(--text-muted);
+        margin-bottom: 15px;
+        font-size: 13px;
+        max-width: 280px;
+    }
+
+    /* FILE A CLAIM CARD (SEPARATE FULL WIDTH CARD) */
+    .file-claim-card {
+        background: white;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 20px;
+        margin-top: 20px;
+        width: 100%;
+    }
+
+    .features-list {
+        margin-top: 12px;
+        margin-bottom: 15px;
+    }
+
+    .feature-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 6px;
+        color: var(--text-dark);
+        font-size: 13px;
+    }
+
+    .feature-item i {
+        margin-right: 6px;
+        color: var(--primary-green);
+        font-size: 13px;
+        min-width: 16px;
+    }
+
+    /* Buttons */
+    .btn-primary-custom {
+        display: inline-block;
+        padding: 9px 18px;
+        background-color: var(--primary-green);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.2s;
+        text-align: center;
+        font-size: 13px;
+    }
+
+    .btn-primary-custom:hover {
+        background-color: var(--primary-green-dark);
+        transform: translateY(-2px);
+        color: white;
+        text-decoration: none;
+    }
+
+    .btn-outline-custom {
+        background-color: transparent;
+        border: 1px solid var(--primary-green);
+        color: var(--primary-green);
+        padding: 7px 14px;
+        border-radius: 5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 12px;
+    }
+
+    .btn-outline-custom:hover {
+        background-color: var(--light-green);
+        transform: translateY(-2px);
+    }
+
+    .btn-block {
+        display: block;
+        width: 100%;
+        margin-top: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .dashboard-grid {
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+        
+        .welcome-title {
+            font-size: 24px;
+        }
+        
+        .dashboard-card {
+            padding: 15px;
+            height: 200px;
+        }
+        
+        .dashboard-card.large-card {
+            height: 240px;
+        }
+        
+        .file-claim-card {
+            margin-top: 15px;
+            padding: 15px;
+        }
+    }
+</style>
+
+<div class="dashboard-container">
+    <!-- Welcome Section - PLAIN TEXT -->
+<!-- Welcome Section - PLAIN TEXT -->
+<div class="welcome-section-dashboard">
+    <h1 class="welcome-title">
+        Welcome back, 
+        {% if user.first_name %}
+            {{ user.first_name }}!
+        {% elif user.username %}
+            {{ user.username }}!
+        {% else %}
+            {{ user.email|slice:":15" }}!
+        {% endif %}
+    </h1>
+    <p class="welcome-subtitle">Manage your health insurance profile and check your account status.</p>
+</div>
+
+    <!-- Status Banner (Dynamic based on UserProfile.approval_status) -->
+    <div id="statusBanner" class="status-banner 
+        {% if user.userprofile.approval_status == 'approved' %}approved-banner{% else %}pending-banner{% endif %}">
+        {% if user.userprofile.approval_status == 'approved' %}
+            <h5><i class="bi bi-check-circle-fill me-2"></i>Account Approved!</h5>
+            <p>Your Medisure Insurance account is now active. You can now access all features and file claims.</p>
+        {% elif user.userprofile.approval_status == 'pending' %}
+            <h5><i class="bi bi-clock-fill me-2"></i>Pending Admin Approval</h5>
+            <p>Your profile has been submitted and is currently under review. You will be notified within 24-28 hours once approved.</p>
+        {% elif user.userprofile.approval_status == 'rejected' %}
+            <h5><i class="bi bi-x-circle-fill me-2"></i>Profile Rejected</h5>
+            <p>Your profile was not approved. Please update your information and resubmit.</p>
+        {% endif %}
+    </div>
+
+    <!-- Dashboard Cards Grid -->
+    <div class="dashboard-grid">
+        <!-- Account Status Card -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="bi bi-clipboard-check"></i>
+                    Account Status
+                </div>
+                <div class="status-badge 
+                    {% if user.userprofile.approval_status == 'approved' %}status-approved
+                    {% elif user.userprofile.approval_status == 'rejected' %}status-rejected
+                    {% else %}status-pending{% endif %}">
+                    {{ user.userprofile.get_approval_status_display }}
+                </div>
+            </div>
+            <div class="card-content">
+                <div class="status-item">
+                    <div class="status-label">Current Status Of Application</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">Profile Review</div>
+                    <div class="status-value">{{ user.userprofile.get_approval_status_display }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Face Recognition Card -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="bi bi-person-badge"></i>
+                    Face Recognition
+                </div>
+                <div class="status-badge 
+                    {% if user.userprofile.has_face_recognition %}status-enrolled{% else %}status-pending{% endif %}">
+                    {% if user.userprofile.has_face_recognition %}Enrolled{% else %}Not Enrolled{% endif %}
+                </div>
+            </div>
+            <div class="card-content">
+                <div class="status-item">
+                    <div class="status-label">Biometric authentication status</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">
+                        {% if user.userprofile.has_face_recognition %}Enrolled{% else %}Not Enrolled{% endif %}
+                    </div>
+                    <div class="status-value">
+                        {% if user.userprofile.has_face_recognition %}
+                            You can use face login
+                        {% else %}
+                            Please enroll for face recognition
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Completion Card -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="bi bi-person-check"></i>
+                    Profile Completion
+                </div>
+                <div class="status-badge 
+                    {% if user.userprofile.is_profile_complete %}status-complete{% else %}status-pending{% endif %}">
+                    {% if user.userprofile.is_profile_complete %}Complete{% else %}{{ user.userprofile.profile_completion_percentage }}%{% endif %}
+                </div>
+            </div>
+            <div class="card-content">
+                <div class="status-item">
+                    <div class="status-label">Health profiling status</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">
+                        {% if user.userprofile.is_profile_complete %}Complete{% else %}In Progress{% endif %}
+                    </div>
+                    <div class="status-value">
+                        {% if user.userprofile.is_profile_complete %}
+                            All information provided
+                        {% else %}
+                            {{ user.userprofile.profile_completion_percentage }}% complete
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Information Card (Larger) -->
+        <div class="dashboard-card large-card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="bi bi-person-circle"></i>
+                    Account Information
+                </div>
+            </div>
+            <div class="card-content">
+                <div class="info-item">
+                    <div class="info-label">Full Name</div>
+                    <div class="info-value">
+                        {% if user.first_name and user.last_name %}
+                            {{ user.first_name }} {{ user.last_name }}
+                        {% elif user.first_name %}
+                            {{ user.first_name }}
+                        {% else %}
+                            {{ user.username }}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Email Address</div>
+                    <div class="info-value">{{ user.email }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Mobile Number</div>
+                    <div class="info-value">
+                        {% if user.userprofile.beneficiary_contact %}
+                            {{ user.userprofile.beneficiary_contact }}
+                        {% else %}
+                            Not provided
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Account ID</div>
+                    <div class="info-value">{{ user.id|stringformat:"010d" }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- INSURANCE PLAN CARD -->
+        {% with current_plan=user.user_plans.first %}
+        {% if current_plan %}
+        <div class="dashboard-card insurance-plan-card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="bi bi-shield-check"></i>
+                    Insurance Plan Selected
+                </div>
+            </div>
+            
+            <div class="card-content">
+                <div class="plan-name">{{ current_plan.insurance_plan.name }}</div>
+                
+                <div class="active-badge">
+                    <i class="bi bi-check-circle-fill"></i> Active
+                </div>
+                
+                <div class="plan-description">
+                    {{ current_plan.insurance_plan.description|default:"Essential health coverage" }}
+                </div>
+                
+                <div class="plan-price">
+                    ₱ {{ current_plan.insurance_plan.price|floatformat:0 }} <span>/ {{ current_plan.insurance_plan.period }}</span>
+                </div>
+                
+                <div style="margin-top: auto;">
+                    <a href="{% url 'client_insurance_plan' %}" class="btn-outline-custom">
+                        <i class="bi bi-eye me-1"></i> View Plan
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- NO PLAN CARD -->
+        <div class="dashboard-card no-plan-card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="bi bi-shield"></i>
+                    Insurance Plan
+                </div>
+            </div>
+            
+            <div class="card-content">
+                <i class="bi bi-heart-pulse"></i>
+                <h3>No Plan Selected</h3>
+                <p>You don't have an insurance plan yet. Choose the best plan that fits your needs and enjoy full coverage.</p>
+                <a href="{% url 'client_insurance_plan' %}" class="btn-primary-custom">
+                    <i class="bi bi-shield-check me-2"></i> Choose a Plan
+                </a>
+            </div>
+        </div>
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- FILE A CLAIM CARD (SEPARATE FULL WIDTH CARD - Only shown when approved WITH plan) -->
+    {% if user.userprofile.approval_status == 'approved' and user.user_plans.exists %}
+    <div class="file-claim-card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="bi bi-file-medical"></i>
+                You can now enjoy the following features:
+            </div>
+        </div>
+        
+        <div class="card-content">
+            <div class="features-list">
+                <div class="feature-item">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span>File and track insurance claims</span>
+                </div>
+                <div class="feature-item">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span>Access your health profile and coverage details</span>
+                </div>
+                <div class="feature-item">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span>Use face recognition for quick and secure login</span>
+                </div>
+                <div class="feature-item">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span>Update beneficiary information</span>
+                </div>
+            </div>
+            
+            <a href="{% url 'client_claims' %}" class="btn-primary-custom btn-block">
+                <i class="bi bi-file-medical me-2"></i> File a Claim
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    // Add hover effects to cards
+    document.querySelectorAll('.dashboard-card, .file-claim-card').forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-3px)';
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+</script>
 {% endblock %}

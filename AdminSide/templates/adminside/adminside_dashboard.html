@@ -3,6 +3,378 @@
 
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<!-- Content will be dynamically loaded by JavaScript -->
-<div id="dashboardContent">Welcome to ADMIN dashboard bad bitch!!</div>
+<div class="dashboard-container">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <h1 class="dashboard-title">Dashboard</h1>
+    </div>
+
+    <!-- First Row: 3 Cards -->
+    <div class="stats-row">
+        <!-- Pending Applications Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Pending Applications</h3>
+                <i class="bi bi-clock-fill stat-icon"></i>
+            </div>
+            {% if pending_applications_needs_info > 0 %}
+            <div class="stat-badge-container">
+                <span class="stat-badge">{{ pending_applications_needs_info }} need more info</span>
+            </div>
+            {% endif %}
+            <div class="stat-content">
+                <p class="stat-number">{{ pending_applications_count }}</p>
+                <p class="stat-description">applications pending</p>
+            </div>
+        </div>
+
+        <!-- Active Clients Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Active Clients</h3>
+                <i class="bi bi-people-fill stat-icon"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number">{{ active_clients_count }}</p>
+                <p class="stat-description">active policies</p>
+            </div>
+        </div>
+
+        <!-- LOA Requests Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">LOA Requests</h3>
+                <i class="bi bi-file-text-fill stat-icon"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number">{{ pending_loa_count }}</p>
+                <p class="stat-description">{{ approved_this_month_count }} approved this month</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Second Row: 2 Cards -->
+    <div class="content-row">
+        <!-- Recent Applications Card -->
+        <div class="content-card">
+            <div class="card-header">
+                <h3>Recent Applications</h3>
+                <p class="card-subtitle">Latest client registration submissions</p>
+            </div>
+            <div class="card-list">
+                {% if recent_applications %}
+                    {% for application in recent_applications %}
+                    <div class="list-item">
+                        <div class="item-content">
+                            <div class="item-name">{{ application.user.get_full_name|default:application.user.username }}</div>
+                            <div class="item-time">{{ application.created_at|date:"M d, h:i A" }}</div>
+                        </div>
+                        <div class="item-status status-{{ application.approval_status }}">
+                            {{ application.get_approval_status_display }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        No recent applications
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent LOA Requests Card -->
+        <div class="content-card">
+            <div class="card-header">
+                <h3>Recent LOA Requests</h3>
+                <p class="card-subtitle">Latest authorization requests</p>
+            </div>
+            <div class="card-list">
+                {% if recent_loa_requests %}
+                    {% for claim in recent_loa_requests %}
+                    <div class="list-item">
+                        <div class="item-content">
+                            <div class="item-name">{{ claim.user.get_full_name|default:claim.user.username }}</div>
+                            <div class="item-details">
+                                <span class="item-service">{{ claim.service_type }}</span>
+                                <span class="item-time">{{ claim.submitted_at|date:"M d, h:i A" }}</span>
+                            </div>
+                        </div>
+                        <div class="item-status status-{{ claim.status }}">
+                            {{ claim.get_status_display }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        No recent LOA requests
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.dashboard-container {
+    padding: 30px;
+}
+
+.dashboard-header {
+    margin-bottom: 30px;
+}
+
+.dashboard-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0;
+}
+
+/* First Row - 3 Stats Cards - MATCHING CLAIMS PAGE STYLE */
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 15px;
+}
+
+.stat-title {
+    font-size: 14px;
+    color: #6b7280;
+    font-weight: 500;
+    margin: 0;
+}
+
+.stat-icon {
+    font-size: 20px;
+    color: #9ca3af;
+}
+
+.stat-badge-container {
+    margin-bottom: 15px;
+}
+
+.stat-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    background: #fef3c7;
+    color: #92400e;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.stat-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.stat-number {
+    font-size: 32px;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+    line-height: 1;
+}
+
+.stat-description {
+    font-size: 13px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* Second Row - 2 Content Cards */
+.content-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.content-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+}
+
+.content-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.content-card .card-header {
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.content-card h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 4px 0;
+}
+
+.card-subtitle {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0;
+}
+
+.card-list {
+    flex: 1;
+    margin-top: 8px;
+    overflow-y: auto;
+}
+
+.list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.list-item:last-child {
+    border-bottom: none;
+}
+
+.item-content {
+    flex: 1;
+}
+
+.item-name {
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 4px;
+    font-size: 15px;
+}
+
+.item-time {
+    font-size: 13px;
+    color: #888;
+}
+
+.item-details {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.item-service {
+    font-size: 13px;
+    color: #666;
+    background: #f8f9fa;
+    padding: 3px 10px;
+    border-radius: 6px;
+}
+
+.item-status {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-approved {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #999;
+    font-size: 14px;
+    background: #fafafa;
+    border-radius: 8px;
+    margin-top: 8px;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .stats-row,
+    .content-row {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    
+    .stat-card {
+        min-height: 140px;
+    }
+    
+    .content-card {
+        min-height: 280px;
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-container {
+        padding: 20px;
+    }
+    
+    .dashboard-title {
+        font-size: 24px;
+    }
+    
+    .stat-number {
+        font-size: 28px;
+    }
+    
+    .stat-card {
+        padding: 16px;
+        min-height: 130px;
+    }
+    
+    .content-card {
+        padding: 16px;
+        min-height: 260px;
+    }
+}
+</style>
+
+<!-- Add Bootstrap Icons for consistency -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
 {% endblock %}

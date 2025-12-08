@@ -3,6 +3,717 @@
 
 {% block title %}Insurance Plan Management{% endblock %}
 {% block content %}
-<!-- Content will be dynamically loaded by JavaScript -->
-<div id="dashboardContent">Welcome to ADMIN Insurance Plan!!</div>
+<div class="plans-container">
+    <!-- Header -->
+    <div class="plans-header">
+        <h1 class="plans-title">Plan Management</h1>
+        <p class="plans-subtitle">Manage insurance plans and subscription packages</p>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+        <!-- Total Plans Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Total Plans</h3>
+                <i class="bi bi-clipboard-data stat-icon"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number">{{ total_plans }}</p>
+                <p class="stat-description">{{ active_plans_count }} Active</p>
+            </div>
+        </div>
+
+        <!-- Total Subscribers Card -->
+        <div class="stat-card">
+            <div class="stat-header">
+                <h3 class="stat-title">Total Subscribers</h3>
+                <i class="bi bi-people-fill stat-icon"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-number">{{ total_subscribers }}</p>
+                <p class="stat-description">Across all plans</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Plans Grid -->
+    <div class="plans-grid">
+        {% for plan in plans %}
+        <div class="plan-card {% if plan.featured %}featured{% endif %}">
+            <!-- Plan Badge -->
+            {% if plan.badge %}
+            <div class="plan-badge">{{ plan.badge }}</div>
+            {% endif %}
+
+            <!-- Plan Header -->
+            <div class="plan-header">
+                <h3 class="plan-name">{{ plan.name }}</h3>
+                <p class="plan-description">{{ plan.description }}</p>
+            </div>
+
+            <!-- Plan Price -->
+            <div class="plan-price">
+                <span class="price-amount">₱{{ plan.price|floatformat:0 }}</span>
+                <span class="price-period">/ {{ plan.period }}</span>
+            </div>
+
+            <!-- Maximum Coverage -->
+            <div class="coverage-section">
+                <div class="coverage-label">Maximum Coverage</div>
+                <div class="coverage-amount">₱{{ plan.maximum_coverage|floatformat:0 }}</div>
+            </div>
+
+            <!-- Benefits List -->
+            <div class="benefits-section">
+                <div class="benefits-label">Benefits Include:</div>
+                <ul class="benefits-list">
+                    {% for benefit in plan.benefits|slice:":4" %}
+                    <li class="benefit-item">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>{{ benefit }}</span>
+                    </li>
+                    {% endfor %}
+                    
+                    {% if plan.extra_benefit_count > 0 %}
+                    <li class="benefit-item extra-benefits">
+                        <i class="bi bi-plus-circle"></i>
+                        <span>{{ plan.extra_benefit_count }} more benefits</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+            
+            <!-- REMOVED: Plan Actions section -->
+        </div>
+        {% empty %}
+        <div class="no-plans">
+            <i class="bi bi-clipboard-x" style="font-size: 48px; color: #6b7280; margin-bottom: 16px;"></i>
+            <h3>No Plans Available</h3>
+            <p>Create your first insurance plan to get started.</p>
+            <button class="btn-create" onclick="showCreateModal()">
+                <i class="bi bi-plus-circle"></i> Create Plan
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Create Plan Modal -->
+<div id="createPlanModal" class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h3 class="modal-title">Create New Plan</h3>
+            <button class="btn-close-modal" onclick="closeCreateModal()">&times;</button>
+        </div>
+        <form id="createPlanForm">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="planName">Plan Name*</label>
+                    <input type="text" class="form-control" id="planName" placeholder="e.g., Basic Health Care" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="planDescription">Description</label>
+                    <textarea class="form-control" id="planDescription" placeholder="Describe the plan benefits" rows="3"></textarea>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="planPrice">Price (₱)*</label>
+                        <input type="number" class="form-control" id="planPrice" placeholder="1200" required min="0" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="planPeriod">Billing Period*</label>
+                        <select class="form-control" id="planPeriod" required>
+                            <option value="monthly">Monthly</option>
+                            <option value="quarterly">Quarterly</option>
+                            <option value="yearly">Yearly</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="maxCoverage">Maximum Coverage (₱)*</label>
+                    <input type="number" class="form-control" id="maxCoverage" placeholder="250000" required min="0" step="0.01">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="planBadge">Badge (Optional)</label>
+                    <select class="form-control" id="planBadge">
+                        <option value="">No Badge</option>
+                        <option value="Popular">Popular</option>
+                        <option value="Best Value">Best Value</option>
+                        <option value="Family">Family</option>
+                        <option value="Premium">Premium</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="planBenefits">Benefits (One per line)*</label>
+                    <textarea class="form-control" id="planBenefits" placeholder="Outpatient consultations&#10;Basic laboratory tests&#10;Generic medications" rows="5" required></textarea>
+                    <small class="form-help">Enter each benefit on a new line</small>
+                </div>
+                
+                <div class="form-group">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="featuredPlan">
+                        <label class="form-check-label" for="featuredPlan">Mark as Featured Plan</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-cancel" onclick="closeCreateModal()">Cancel</button>
+                <button type="submit" class="btn-submit">Create Plan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.plans-container {
+    padding: 30px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.plans-header {
+    margin-bottom: 30px;
+}
+
+.plans-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+}
+
+.plans-subtitle {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* Stats Row */
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 15px;
+}
+
+.stat-title {
+    font-size: 14px;
+    color: #6b7280;
+    font-weight: 500;
+    margin: 0;
+}
+
+.stat-icon {
+    font-size: 20px;
+    color: #9ca3af;
+}
+
+.stat-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.stat-number {
+    font-size: 32px;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+    line-height: 1;
+}
+
+.stat-description {
+    font-size: 13px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* Plans Grid */
+.plans-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 24px;
+}
+
+.plan-card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e5e7eb;
+    transition: all 0.3s ease;
+    position: relative;
+    min-height: 380px; /* Reduced height since we removed buttons */
+}
+
+.plan-card.featured {
+    border: 2px solid #3b82f6;
+    background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+}
+
+.plan-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+/* FIX: Remove blue focus border */
+.plan-card:focus,
+.plan-card:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+    border-color: #e5e7eb !important;
+}
+
+.plan-badge {
+    position: absolute;
+    top: -10px;
+    right: 20px;
+    background: #3b82f6;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    z-index: 1;
+}
+
+.plan-header {
+    margin-bottom: 20px;
+}
+
+.plan-name {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+}
+
+.plan-description {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.plan-price {
+    display: flex;
+    align-items: baseline;
+    margin-bottom: 20px;
+}
+
+.price-amount {
+    font-size: 32px;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+.price-period {
+    font-size: 14px;
+    color: #6b7280;
+    margin-left: 4px;
+}
+
+.coverage-section {
+    background: #f9fafb;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+.coverage-label {
+    font-size: 12px;
+    color: #6b7280;
+    margin-bottom: 4px;
+    font-weight: 500;
+}
+
+.coverage-amount {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+.benefits-section {
+    margin-bottom: 0; /* Removed margin since no buttons */
+}
+
+.benefits-label {
+    font-size: 14px;
+    color: #6b7280;
+    margin-bottom: 12px;
+    font-weight: 500;
+}
+
+.benefits-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.benefit-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 8px 0;
+    color: #1f2937;
+}
+
+.benefit-item i {
+    color: #10b981;
+    margin-right: 10px;
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.benefit-item.extra-benefits i {
+    color: #6b7280;
+}
+
+/* REMOVED: .plan-actions, .btn-edit, .btn-manage styles */
+
+.btn-create, .btn-submit, .btn-cancel {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.btn-create {
+    background: #3b82f6;
+    color: white;
+    padding: 12px 24px;
+    margin-top: 16px;
+}
+
+.btn-create:hover {
+    background: #2563eb;
+}
+
+.btn-submit {
+    background: #10b981;
+    color: white;
+    padding: 10px 24px;
+}
+
+.btn-submit:hover {
+    background: #059669;
+}
+
+.btn-cancel {
+    background: #f3f4f6;
+    color: #374151;
+    padding: 10px 24px;
+}
+
+.btn-cancel:hover {
+    background: #e5e7eb;
+}
+
+.no-plans {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    background: #f9fafb;
+    border-radius: 12px;
+    border: 2px dashed #d1d5db;
+}
+
+.no-plans h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+}
+
+.no-plans p {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* Modal Styles */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+    display: none;
+}
+
+.modal-container {
+    background: white;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0;
+}
+
+.btn-close-modal {
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+}
+
+.modal-body {
+    padding: 24px;
+}
+
+.modal-footer {
+    padding: 20px 24px;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+/* Form Styles */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 8px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.form-help {
+    display: block;
+    font-size: 12px;
+    color: #6b7280;
+    margin-top: 4px;
+}
+
+.form-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.form-check-input {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+.form-check-label {
+    font-size: 14px;
+    color: #374151;
+    cursor: pointer;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .plans-grid {
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .plans-container {
+        padding: 20px;
+    }
+    
+    .plans-title {
+        font-size: 24px;
+    }
+    
+    .stats-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .plans-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .plan-card {
+        min-height: 360px;
+    }
+    
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<script>
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Add event listeners
+    document.getElementById('createPlanForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        createPlan();
+    });
+});
+
+// Show create plan modal
+function showCreateModal() {
+    document.getElementById('createPlanModal').style.display = 'flex';
+    document.getElementById('planName').focus();
+}
+
+// Close create plan modal
+function closeCreateModal() {
+    document.getElementById('createPlanModal').style.display = 'none';
+    document.getElementById('createPlanForm').reset();
+}
+
+// Create new plan
+async function createPlan() {
+    const planName = document.getElementById('planName').value;
+    const description = document.getElementById('planDescription').value;
+    const price = document.getElementById('planPrice').value;
+    const period = document.getElementById('planPeriod').value;
+    const maxCoverage = document.getElementById('maxCoverage').value;
+    const badge = document.getElementById('planBadge').value;
+    const benefitsText = document.getElementById('planBenefits').value;
+    const featured = document.getElementById('featuredPlan').checked;
+    
+    if (!planName || !price || !maxCoverage || !benefitsText) {
+        alert('Please fill in all required fields');
+        return;
+    }
+    
+    const benefits = benefitsText.split('\n').filter(b => b.trim() !== '');
+    
+    try {
+        const response = await fetch("{% url 'create_plan' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                name: planName,
+                description: description,
+                price: parseFloat(price),
+                period: period,
+                maximum_coverage: parseFloat(maxCoverage),
+                badge: badge,
+                benefits: benefits,
+                extra_benefit_count: Math.max(0, benefits.length - 4),
+                featured: featured
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            closeCreateModal();
+            alert('Plan created successfully!');
+            location.reload(); // Refresh to show new plan
+        } else {
+            alert(data.message || 'Failed to create plan');
+        }
+    } catch (error) {
+        console.error('Error creating plan:', error);
+        alert('Error creating plan');
+    }
+}
+
+// REMOVED: editPlan() and manageSubscribers() functions
+
+// Helper function to get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+
+<!-- Add Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
 {% endblock %}

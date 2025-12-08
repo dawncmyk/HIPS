@@ -1,3 +1,4 @@
+
 # Client\views.py
 from django.shortcuts import render, redirect, get_object_or_404
 from django.core.mail import send_mail
@@ -219,6 +220,17 @@ def get_redirect_url_based_on_profile(user):
     except AttributeError:
         # If any attribute error occurs
         return reverse('client_personalinfo')
+    
+@login_required
+def client_profile(request):
+    user = request.user
+    profile = request.user.userprofile
+
+    return render(request, "client/client_profile.html", {
+        "active_page": "client_profile",
+        "user": user,
+        "profile": profile
+    })
 
 
 
@@ -558,51 +570,38 @@ def protected_view(request):
 
 
 # Update your login redirect logic
-def custom_login_redirect(request):
-    """
-    Custom login redirect logic
-    """
-    if request.user.is_authenticated:
-        try:
-            profile = request.user.userprofile
-            
-            # Check if profile has essential information
-            has_essential_info = (
-                profile.date_of_birth and 
-                profile.gender and 
-                profile.civil_status
-            )
-            
-            if not has_essential_info:
-                return redirect('client_personalinfo')
-            else:
-                return redirect('client_dashboard')
-                
-        except UserProfile.DoesNotExist:
-            return redirect('client_personalinfo')
-    
-    return redirect('client_login')
-
 @login_required
 def client_dashboard(request):
     user = request.user
-    profile = request.user.userprofile
-
+    
+    try:
+        profile = request.user.userprofile
+    except UserProfile.DoesNotExist:
+        profile = UserProfile.objects.create(user=user)
+    
+    # Get user's current insurance plan
+    current_plan = None
+    try:
+        current_plan = InsurancePlanUser.objects.filter(user=user).latest('date_added')
+    except InsurancePlanUser.DoesNotExist:
+        pass
+    
+    # Get claims statistics
+    claims = Claim.objects.filter(user=user)
+    total_claims = claims.count()
+    approved_claims = claims.filter(status='approved').count()
+    pending_claims = claims.filter(status='pending').count()
+    rejected_claims = claims.filter(status='rejected').count()
+    
     return render(request, "client/client_dashboard.html", {
         "active_page": "client_dashboard",
         "user": user,
-        "profile": profile
-    })
-
-@login_required
-def client_profile(request):
-    user = request.user
-    profile = request.user.userprofile
-
-    return render(request, "client/client_profile.html", {
-        "active_page": "client_profile",
-        "user": user,
-        "profile": profile
+        "profile": profile,
+        "current_plan": current_plan,
+        "total_claims": total_claims,
+        "approved_claims": approved_claims,
+        "pending_claims": pending_claims,
+        "rejected_claims": rejected_claims
     })
 
 @login_required

@@ -66,7 +66,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': 'HIPS_DB',
         'USER': 'postgres',
-        'PASSWORD': 'Danesse2005',
+        'PASSWORD': '220067981',
         'HOST': 'localhost',
         'PORT': '5432',
     }
